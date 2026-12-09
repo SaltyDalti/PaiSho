@@ -26,7 +26,7 @@ namespace PaiSho
         [SerializeField] private float zoomSpeed = 9f;
         [SerializeField] private float scrollSensitivity = 0.55f;
         [SerializeField] private float minDistance = 4f;
-        [SerializeField] private float maxDistance = 36f;
+        [SerializeField] private float maxDistance = 48f;
 
         [Header("Smoothing")]
         [SerializeField] private float moveSmoothing = 10f;
@@ -107,8 +107,8 @@ namespace PaiSho
             float padding)
         {
             float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 1.6f;
-            // Slightly steeper pitch / tighter fit — avoids the wide low letterbox framing.
-            defaultPitch = aspect >= 1.2f ? 44f : aspect >= 1.05f ? 50f : 56f;
+            // Steeper pitch on ultra-wide Editor Game views (aspect ~2.7) avoids sky letterbox.
+            defaultPitch = aspect >= 2.0f ? 54f : aspect >= 1.2f ? 46f : aspect >= 1.05f ? 52f : 58f;
             pitch = defaultPitch;
             defaultYaw = 0f;
             yaw = 0f;
@@ -123,7 +123,7 @@ namespace PaiSho
                 towardHost = Vector3.back;
             towardHost.Normalize();
             focus += towardHost * (contentBounds.extents.magnitude * 0.1f);
-            focus.y = contentBounds.min.y + contentBounds.size.y * 0.4f;
+            focus.y = contentBounds.min.y + contentBounds.size.y * 0.28f;
 
             defaultFocusPoint = focus;
             targetFocusPoint = focus;
@@ -131,6 +131,8 @@ namespace PaiSho
 
             float fitDistance = GameplayCameraFraming.ComputeFitDistance(camera, contentBounds, defaultPitch, padding);
             fitDistance *= 1f + Mathf.Clamp01(hudBottomReserve) * 0.42f;
+            if (aspect >= 2.0f)
+                fitDistance *= 1.12f;
 
             defaultDistance = Mathf.Clamp(fitDistance, minDistance, maxDistance);
             targetDistance = defaultDistance;

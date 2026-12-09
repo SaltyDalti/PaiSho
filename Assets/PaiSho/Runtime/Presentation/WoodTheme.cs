@@ -844,9 +844,9 @@ namespace PaiSho
             {
                 if (PieceRules.IsRedFlower(type))
                 {
-                    // Keep albedo readable but terracotta must still read as red-garden class.
-                    Color terracotta = Color.Lerp(RedGardenTerracotta, typeAccent, 0.08f);
-                    return Color.Lerp(Color.white, terracotta, 0.68f);
+                    // Terracotta must read as red-garden class on textured discs (rack + board).
+                    Color terracotta = Color.Lerp(RedGardenTerracotta, typeAccent, 0.06f);
+                    return Color.Lerp(Color.white, terracotta, 0.88f);
                 }
 
                 return Color.Lerp(Color.white, WhiteGardenCeramic, 0.06f);
@@ -854,8 +854,8 @@ namespace PaiSho
 
             if (PieceRules.IsRedFlower(type))
             {
-                Color warm = Color.Lerp(RedGardenTerracotta, typeAccent, 0.12f);
-                return Color.Lerp(Color.white, warm, 0.78f);
+                Color warm = Color.Lerp(RedGardenTerracotta, typeAccent, 0.08f);
+                return Color.Lerp(Color.white, warm, 0.92f);
             }
 
             if (PieceRules.IsWhiteFlower(type))

@@ -248,7 +248,7 @@ namespace PaiSho.Game
             var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fill.transform.SetParent(fillArea.transform, false);
             StretchFull(fill.GetComponent<RectTransform>());
-            fill.GetComponent<Image>().color = HudDesignSystem.AccentStrong;
+            fill.GetComponent<Image>().color = new Color(0.78f, 0.62f, 0.42f, 0.95f);
             volumeSlider.fillRect = fill.GetComponent<RectTransform>();
 
             var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
