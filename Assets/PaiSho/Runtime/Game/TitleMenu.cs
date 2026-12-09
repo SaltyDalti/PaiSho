@@ -231,18 +231,37 @@ namespace PaiSho.Game
 
             var bg = new GameObject("Background", typeof(RectTransform), typeof(Image));
             bg.transform.SetParent(sliderGo.transform, false);
-            StretchFull(bg.GetComponent<RectTransform>());
-            bg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.15f);
+            var bgRt = bg.GetComponent<RectTransform>();
+            bgRt.anchorMin = new Vector2(0f, 0.35f);
+            bgRt.anchorMax = new Vector2(1f, 0.65f);
+            bgRt.offsetMin = Vector2.zero;
+            bgRt.offsetMax = Vector2.zero;
+            bg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.18f);
 
             var fillArea = new GameObject("Fill Area", typeof(RectTransform));
             fillArea.transform.SetParent(sliderGo.transform, false);
-            StretchFull(fillArea.GetComponent<RectTransform>());
+            var fillAreaRt = fillArea.GetComponent<RectTransform>();
+            fillAreaRt.anchorMin = new Vector2(0f, 0.35f);
+            fillAreaRt.anchorMax = new Vector2(1f, 0.65f);
+            fillAreaRt.offsetMin = Vector2.zero;
+            fillAreaRt.offsetMax = new Vector2(-10f, 0f);
             var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fill.transform.SetParent(fillArea.transform, false);
             StretchFull(fill.GetComponent<RectTransform>());
-            fill.GetComponent<Image>().color = HudDesignSystem.Accent;
+            fill.GetComponent<Image>().color = HudDesignSystem.AccentStrong;
             volumeSlider.fillRect = fill.GetComponent<RectTransform>();
-            volumeSlider.targetGraphic = fill.GetComponent<Image>();
+
+            var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
+            handleArea.transform.SetParent(sliderGo.transform, false);
+            StretchFull(handleArea.GetComponent<RectTransform>());
+            var handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+            handle.transform.SetParent(handleArea.transform, false);
+            var handleRt = handle.GetComponent<RectTransform>();
+            handleRt.sizeDelta = new Vector2(16f, 16f);
+            handle.GetComponent<Image>().color = HudDesignSystem.TextPrimary;
+            volumeSlider.handleRect = handleRt;
+            volumeSlider.targetGraphic = handle.GetComponent<Image>();
+            volumeSlider.direction = Slider.Direction.LeftToRight;
 
             AddCenteredLabel(settingsPanel, "AccessibilityHeading", "Accessibility", 16f, FontStyles.Bold,
                 HudDesignSystem.TextPrimary, new Vector2(0f, y - 0.045f), new Vector2(1f, y));

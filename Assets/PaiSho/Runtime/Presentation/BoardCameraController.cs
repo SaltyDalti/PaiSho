@@ -107,9 +107,8 @@ namespace PaiSho
             float padding)
         {
             float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 1.6f;
-            // Opening shot: host (south) toward the bottom of frame, moderate pitch.
-            // Prior 48–58° + WebGL yaw -90 framed the board sideways after Resources Y=90.
-            defaultPitch = aspect >= 1.2f ? 38f : aspect >= 1.05f ? 44f : 50f;
+            // Slightly steeper pitch / tighter fit — avoids the wide low letterbox framing.
+            defaultPitch = aspect >= 1.2f ? 44f : aspect >= 1.05f ? 50f : 56f;
             pitch = defaultPitch;
             defaultYaw = 0f;
             yaw = 0f;
@@ -123,15 +122,15 @@ namespace PaiSho
             if (towardHost.sqrMagnitude < 0.0001f)
                 towardHost = Vector3.back;
             towardHost.Normalize();
-            focus += towardHost * (contentBounds.extents.magnitude * 0.12f);
-            focus.y = contentBounds.min.y + contentBounds.size.y * 0.35f;
+            focus += towardHost * (contentBounds.extents.magnitude * 0.1f);
+            focus.y = contentBounds.min.y + contentBounds.size.y * 0.4f;
 
             defaultFocusPoint = focus;
             targetFocusPoint = focus;
             focusPoint = focus;
 
             float fitDistance = GameplayCameraFraming.ComputeFitDistance(camera, contentBounds, defaultPitch, padding);
-            fitDistance *= 1f + Mathf.Clamp01(hudBottomReserve) * 0.55f;
+            fitDistance *= 1f + Mathf.Clamp01(hudBottomReserve) * 0.42f;
 
             defaultDistance = Mathf.Clamp(fitDistance, minDistance, maxDistance);
             targetDistance = defaultDistance;
