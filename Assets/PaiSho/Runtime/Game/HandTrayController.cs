@@ -838,7 +838,8 @@ namespace PaiSho.Game
             trayDragPolish = handle.gameObject.AddComponent<DragPiecePolish>();
             trayDragPolish.Attach(handle.transform, layout);
 
-            GameInputController.Instance?.ClearSelection();
+            // Preview only — ClearSelection + Preview used to double-flood spring gems
+            // (Destroy deferred) and halt WebGL before the tile visually lifts.
             GameInputController.Instance?.PreviewPlacement(handle.PieceType);
             PieceFeedbackManager.Instance?.PlayClick();
         }

@@ -187,7 +187,11 @@ namespace PaiSho
                 return;
 
             touchGestureThisFrame = false;
-            HandleTouchInput();
+            // Tray drag owns the primary pointer — ignore two-finger camera gestures that
+            // browsers sometimes synthesize alongside mouse and thrash the orbit.
+            bool trayDragging = HandTrayController.Instance != null && HandTrayController.Instance.IsDragging;
+            if (!trayDragging)
+                HandleTouchInput();
             userControllingCamera = IsUserControllingCamera();
             HandleInput();
             SmoothValues();
@@ -497,13 +501,38 @@ namespace PaiSho
 
         private void SmoothValues()
         {
+            SanitizeCameraState();
             float t = 1f - Mathf.Exp(-moveSmoothing * Time.unscaledDeltaTime);
             focusPoint = Vector3.Lerp(focusPoint, targetFocusPoint, t);
             distance = Mathf.Lerp(distance, targetDistance, t);
         }
 
+        private void SanitizeCameraState()
+        {
+            if (float.IsNaN(yaw) || float.IsInfinity(yaw))
+                yaw = defaultYaw;
+            if (float.IsNaN(pitch) || float.IsInfinity(pitch))
+                pitch = defaultPitch;
+            pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+
+            if (float.IsNaN(targetDistance) || float.IsInfinity(targetDistance) || targetDistance < minDistance)
+                targetDistance = defaultDistance;
+            targetDistance = Mathf.Clamp(targetDistance, minDistance, maxDistance);
+
+            if (HasBadVector(targetFocusPoint))
+                targetFocusPoint = defaultFocusPoint;
+            if (HasBadVector(focusPoint))
+                focusPoint = targetFocusPoint;
+        }
+
+        private static bool HasBadVector(Vector3 value) =>
+            float.IsNaN(value.x) || float.IsNaN(value.y) || float.IsNaN(value.z) ||
+            float.IsInfinity(value.x) || float.IsInfinity(value.y) || float.IsInfinity(value.z);
+
         private void ApplyTransformImmediate()
         {
+            SanitizeCameraState();
+            distance = Mathf.Clamp(distance, minDistance, maxDistance);
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 offset = rotation * new Vector3(0f, 0f, -distance);
             transform.position = focusPoint + offset;

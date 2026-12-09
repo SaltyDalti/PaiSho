@@ -271,6 +271,81 @@ namespace PaiSho
         }
 
         /// <summary>
+        /// Cheap spring garden target — one disc + shared material. Spring can paint ~80 cells;
+        /// the full lacquer gem (4 primitives × Shader.Find) OOM/halts WebGL on tray click.
+        /// </summary>
+        public static GameObject CreateSpringPlacementMarker(BoardLayout layout, int coordinate)
+        {
+            var root = new GameObject("SpringPlacementMarker");
+            if (layout == null)
+                return root;
+
+            float size = layout.CellSpacing * 0.28f;
+            root.transform.position = layout.GetSurfaceWorldPosition(coordinate, 0.035f);
+
+            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            disc.name = "SpringDisc";
+            disc.transform.SetParent(root.transform, false);
+            disc.transform.localPosition = new Vector3(0f, 0.002f, 0f);
+            disc.transform.localScale = new Vector3(size, 0.004f, size);
+            DestroyCollider(disc);
+
+            Renderer renderer = disc.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                Material shared = GetSharedSpringPlacementMaterial();
+                if (shared != null)
+                    renderer.sharedMaterial = shared;
+                else
+                    ApplyGemColor(renderer, JapaneseTheme.SpringPlacementMarker, 0.85f, 0.38f);
+            }
+
+            if (!GameSession.ReduceMotion)
+            {
+                var animator = root.AddComponent<PaiSho.Game.OverlayAnimator>();
+                animator.Configure(PaiSho.Game.OverlayAnimator.Style.RingBreathe, disc.transform, 2.1f, 0.08f);
+            }
+
+            return root;
+        }
+
+        private static Material sharedSpringPlacementMaterial;
+
+        private static Material GetSharedSpringPlacementMaterial()
+        {
+            if (sharedSpringPlacementMaterial != null)
+                return sharedSpringPlacementMaterial;
+
+            Shader shader = FindOverlayShader();
+            if (shader == null)
+                return null;
+
+            sharedSpringPlacementMaterial = new Material(shader);
+            Color color = JapaneseTheme.SpringPlacementMarker;
+            if (sharedSpringPlacementMaterial.HasProperty("_BaseColor"))
+                sharedSpringPlacementMaterial.SetColor("_BaseColor", color);
+            else
+                sharedSpringPlacementMaterial.color = color;
+
+            if (sharedSpringPlacementMaterial.HasProperty("_Smoothness"))
+                sharedSpringPlacementMaterial.SetFloat("_Smoothness", 0.85f);
+
+            if (sharedSpringPlacementMaterial.HasProperty("_EmissionColor"))
+            {
+                sharedSpringPlacementMaterial.EnableKeyword("_EMISSION");
+                sharedSpringPlacementMaterial.SetColor("_EmissionColor", color * 0.38f);
+            }
+
+            sharedSpringPlacementMaterial.renderQueue = 3100;
+            return sharedSpringPlacementMaterial;
+        }
+
+        private static Shader FindOverlayShader() =>
+            Shader.Find("Universal Render Pipeline/Lit")
+            ?? Shader.Find("Universal Render Pipeline/Simple Lit")
+            ?? Shader.Find("Standard");
+
+        /// <summary>
         /// Distinct from move/capture gems — a diamond drop marker for Boat unload spaces
         /// (GameInputController lists these separately from ordinary legal moves).
         /// </summary>
@@ -459,9 +534,12 @@ namespace PaiSho
             if (renderer == null)
                 return;
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit")
-                         ?? Shader.Find("Universal Render Pipeline/Simple Lit")
-                         ?? Shader.Find("Standard");
+            Shader shader = FindOverlayShader();
+            if (shader == null)
+            {
+                Debug.LogWarning("[WoodTheme] Overlay shader missing — skip gem material.");
+                return;
+            }
 
             var material = new Material(shader);
             if (material.HasProperty("_BaseColor"))
@@ -731,9 +809,12 @@ namespace PaiSho
             if (renderer == null)
                 return;
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit")
-                         ?? Shader.Find("Universal Render Pipeline/Simple Lit")
-                         ?? Shader.Find("Standard");
+            Shader shader = FindOverlayShader();
+            if (shader == null)
+            {
+                Debug.LogWarning("[WoodTheme] Overlay shader missing — skip emissive material.");
+                return;
+            }
 
             var material = new Material(shader);
             if (material.HasProperty("_BaseColor"))

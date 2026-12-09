@@ -22,6 +22,8 @@ namespace PaiSho
 
         // Overlay markers — muted so garden wood + light tiles stay readable under bloom
         public static readonly Color MoveMarker = new Color(0.16f, 0.32f, 0.48f, 0.78f);
+        /// <summary>Spring garden plant targets — brighter than MoveMarker so they beat PortGlow bait.</summary>
+        public static readonly Color SpringPlacementMarker = new Color(0.22f, 0.58f, 0.92f, 0.9f);
         public static readonly Color CaptureMarker = new Color(0.72f, 0.26f, 0.18f, 0.82f);
         public static readonly Color MomentumMarker = new Color(0.45f, 0.34f, 0.58f, 0.78f);
         public static readonly Color UnloadMarker = new Color(0.32f, 0.55f, 0.48f, 0.78f);
