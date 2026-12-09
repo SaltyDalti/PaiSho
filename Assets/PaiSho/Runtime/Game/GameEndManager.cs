@@ -34,7 +34,8 @@ namespace PaiSho.Game
         public void ResolveForfeit(Player forfeitingPlayer)
         {
             Player winner = forfeitingPlayer == Player.Host ? Player.Opponent : Player.Host;
-            ResolveFinalScore($"{forfeitingPlayer} forfeited the match.", winner);
+            string who = forfeitingPlayer == Player.Host ? "Host" : "Opponent";
+            ResolveFinalScore($"{who} forfeited the match.", winner);
         }
 
         public void ResolveFinalScore(string reason = "Harmony Ring", Player? ringWinner = null)

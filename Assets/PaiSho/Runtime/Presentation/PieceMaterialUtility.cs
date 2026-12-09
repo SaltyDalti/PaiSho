@@ -83,14 +83,14 @@ namespace PaiSho
             // tray color until a board re-seat refreshed lighting (HJ-30).
             Material bodyAlbedo = FindTileBodyTemplate(root)
                 ?? FindThemedMaterial(root, "ceramic", "stone", "marble", "hostbody", "terracotta", "terracota", "opponentbody");
-            Material hostAccent = FindThemedMaterial(root, "ceramic", "stone", "marble", "hostbody");
-            Material opponentAccent = FindThemedMaterial(root, "terracotta", "terracota", "opponentbody");
+            Material whiteAccent = FindThemedMaterial(root, "ceramic", "stone", "marble", "hostbody");
+            Material redAccent = FindThemedMaterial(root, "terracotta", "terracota", "opponentbody");
             Color bodyColor = WoodTheme.GetOwnerBodyColor(owner, type);
-            float smoothness = WoodTheme.GetOwnerBodySmoothness(owner);
+            float smoothness = WoodTheme.GetGardenBodySmoothness(type);
 
-            bool distinctTemplates = hostAccent != null &&
-                                     opponentAccent != null &&
-                                     hostAccent != opponentAccent;
+            bool distinctTemplates = whiteAccent != null &&
+                                     redAccent != null &&
+                                     whiteAccent != redAccent;
 
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
             {
@@ -103,9 +103,10 @@ namespace PaiSho
                 Material bodyTemplate = bodyAlbedo;
                 if (bodyTemplate == null)
                 {
-                    bodyTemplate = owner == Player.Host
-                        ? hostAccent ?? opponentAccent
-                        : opponentAccent ?? hostAccent;
+                    // Prefer terracotta template for red-garden flowers, ceramic for white/neutral.
+                    bodyTemplate = PieceRules.IsRedFlower(type)
+                        ? redAccent ?? whiteAccent
+                        : whiteAccent ?? redAccent;
                 }
 
                 // Avoid cloning glTF / broken shaders into new Material on WebGL — that path
