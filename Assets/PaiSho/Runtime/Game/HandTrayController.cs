@@ -71,6 +71,22 @@ namespace PaiSho.Game
                 Instance = null;
         }
 
+        private void EnsureTrayRootsIfNeeded()
+        {
+            // Once both tray roots are live, never re-enter EnsureHandTrayRoots from Update.
+            // Requiring GameBoardSetup.HasHandTrayRoots() here caused a per-frame reclone storm
+            // when setup refs lagged behind the controller's resolved roots.
+            // Intentional SetActive(false) under pass scrim must not look like "missing".
+            bool hostLive = hostTray.Root != null && hostTray.Root &&
+                            hostTray.Root.name == GameBoardSetup.HostTrayName;
+            bool oppLive = opponentTray.Root != null && opponentTray.Root &&
+                           opponentTray.Root.name == GameBoardSetup.OpponentTrayName;
+            if (hostLive && oppLive)
+                return;
+
+            EnsureTrayRoots();
+        }
+
         private void EnsureTrayRoots()
         {
             var setup = FindAnyObjectByType<GameBoardSetup>();
@@ -133,11 +149,11 @@ namespace PaiSho.Game
                 : GameBoardSetup.OpponentTrayName;
 
             Transform authored = player == Player.Host ? setup?.HostTrayRoot : setup?.OpponentTrayRoot;
-            // Require live name + active: DestroyDetachedHandTrays renames to *_Obsolete and
-            // deactivates before end-of-frame Destroy (HJ-27).
+            // Name match + scene validity only. Trays are SetActive(false) under pass scrim;
+            // requiring activeInHierarchy re-cloned prefab trays every Update (pass2).
+            // DestroyDetachedHandTrays renames to *_Obsolete before Destroy (HJ-27).
             if (authored != null &&
                 authored.name == trayName &&
-                authored.gameObject.activeInHierarchy &&
                 authored.gameObject.scene.IsValid())
             {
                 if (current != null && current != authored)
@@ -152,9 +168,20 @@ namespace PaiSho.Game
             }
 
             // Search the loaded scene before creating a blank tray at the origin.
-            var named = GameObject.Find(trayName);
-            if (named != null && named.activeInHierarchy && named.scene.IsValid())
-                return named.transform;
+            // Include inactive — GameObject.Find skips deactivated scrim-hidden trays.
+            Transform named = null;
+            var all = Resources.FindObjectsOfTypeAll<Transform>();
+            for (int i = 0; i < all.Length; i++)
+            {
+                Transform t = all[i];
+                if (t != null && t.name == trayName && t.gameObject.scene.IsValid() && t.gameObject.scene.isLoaded)
+                {
+                    named = t;
+                    break;
+                }
+            }
+            if (named != null)
+                return named;
 
             if (current != null && current.name == trayName)
                 return current;
@@ -234,7 +261,7 @@ namespace PaiSho.Game
                 // (dock would stick on "Release to place from your rack.").
                 if (activeDrag != null || isSnappingBack)
                     CancelDrag();
-                EnsureTrayRoots();
+                EnsureTrayRootsIfNeeded();
                 RefreshTrayVisibility(hostTray);
                 RefreshTrayVisibility(opponentTray);
                 return;
@@ -248,7 +275,9 @@ namespace PaiSho.Game
                 return;
 #endif
 
-            EnsureTrayRoots();
+            // Only restore/reconcile when a root is missing — calling Ensure every frame
+            // re-cloned HandTray* from the prefab template and spammed the console.
+            EnsureTrayRootsIfNeeded();
             RefreshTrayVisibility(hostTray);
             RefreshTrayVisibility(opponentTray);
 

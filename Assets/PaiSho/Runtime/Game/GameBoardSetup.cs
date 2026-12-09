@@ -150,6 +150,8 @@ namespace PaiSho.Game
                 && IsLiveTrayRoot(opponentTrayRoot, OpponentTrayName);
         }
 
+        private int lastHandTrayRestoreFrame = -999; // pass2-throttle-v2
+
         /// <summary>
         /// Scene boards can lag behind the prefab. Clone missing hand trays from a template,
         /// or bake empty marker trays onto the player stands as a last resort.
@@ -159,6 +161,12 @@ namespace PaiSho.Game
             DiscoverTrayReferences();
             if (HasHandTrayRoots())
                 return true;
+
+            // Hard throttle — Prevent Update from recloning HandTray* every frame when
+            // IsLiveTrayRoot keeps failing (duplicate/orphan names, inactive stands, etc.).
+            if (Time.frameCount - lastHandTrayRestoreFrame < 90)
+                return false;
+            lastHandTrayRestoreFrame = Time.frameCount;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
             // Do not Instantiate prefab HandTray* (would pull SampleTile meshes). Bake Slot_*
@@ -343,18 +351,36 @@ namespace PaiSho.Game
                 return found;
 
             // Stands (and trays parented to them) may be scene siblings, not under GameBoardSetup.
-            var named = GameObject.Find(trayName);
-            return IsLiveTrayRoot(named != null ? named.transform : null, trayName)
-                ? named.transform
-                : null;
+            // Include inactive — pass scrim hides trays with SetActive(false).
+            Transform named = FindLoadedTransformByName(trayName);
+            return IsLiveTrayRoot(named, trayName) ? named : null;
+        }
+
+        private static Transform FindLoadedTransformByName(string trayName)
+        {
+            var all = Resources.FindObjectsOfTypeAll<Transform>();
+            for (int i = 0; i < all.Length; i++)
+            {
+                Transform t = all[i];
+                if (t != null &&
+                    t.name == trayName &&
+                    t.gameObject.scene.IsValid() &&
+                    t.gameObject.scene.isLoaded)
+                {
+                    return t;
+                }
+            }
+
+            return null;
         }
 
         private static bool IsLiveTrayRoot(Transform trayRoot, string trayName)
         {
+            // Do not require activeInHierarchy — HandTrayController hides trays under the
+            // pass scrim / title. Requiring active caused a per-frame prefab reclone storm.
             return trayRoot != null
                 && trayRoot
                 && trayRoot.name == trayName
-                && trayRoot.gameObject.activeInHierarchy
                 && trayRoot.gameObject.scene.IsValid()
                 && trayRoot.gameObject.scene.isLoaded;
         }

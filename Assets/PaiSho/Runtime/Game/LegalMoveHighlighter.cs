@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using PaiSho.Board;
+using PaiSho.Domain;
 using PaiSho.Pieces;
 
 namespace PaiSho.Game
@@ -214,11 +215,44 @@ namespace PaiSho.Game
                     legalPorts.Add(port);
             }
 
+            var legalSet = new HashSet<int>();
             foreach (int coordinate in coordinates)
+            {
+                legalSet.Add(coordinate);
                 CreateMarker(coordinate, false);
+            }
 
             if (placingType.HasValue && PieceRules.IsBasicFlower(placingType.Value))
                 DrawPortMarkers(legalPorts);
+
+            // Spring: show soft blocked gems on own-side wrong-garden empties so move
+            // dots are not the only garden cue (audit: illegal garden color looked legal).
+            if (player.HasValue &&
+                placingType.HasValue &&
+                PieceRules.IsBasicFlower(placingType.Value) &&
+                GameStateManager.Instance != null &&
+                GameStateManager.Instance.IsSpringPhase() &&
+                BoardManager.Instance != null)
+            {
+                bool white = PieceRules.IsWhiteFlower(placingType.Value);
+                for (int coordinate = 0; coordinate < BoardUtils.NumPoints; coordinate++)
+                {
+                    if (!BoardUtils.IsValidPointCoordinate(coordinate) || legalSet.Contains(coordinate))
+                        continue;
+                    bool ownSide = player.Value == Player.Host
+                        ? BoardUtils.IsHostSide(coordinate)
+                        : BoardUtils.IsOpponentSide(coordinate);
+                    if (!ownSide)
+                        continue;
+                    if (BoardManager.Instance.GetPieceAt(coordinate) != null)
+                        continue;
+                    if (GardenRules.AllowsFlowerColor(white, coordinate))
+                        continue;
+                    GardenZone zone = GardenRules.Classify(coordinate);
+                    if (zone == GardenZone.Light || zone == GardenZone.Dark)
+                        CreateBlockedMarker(coordinate, isDisharmony: false);
+                }
+            }
         }
 
         public void ShowMomentumTargets(IEnumerable<int> coordinates)

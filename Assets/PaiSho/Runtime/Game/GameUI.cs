@@ -822,7 +822,8 @@ namespace PaiSho.Game
             var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fill.transform.SetParent(fillArea.transform, false);
             StretchFullRect(fill.GetComponent<RectTransform>());
-            fill.GetComponent<Image>().color = HudDesignSystem.AccentStrong;
+            // Warm lacquer fill — AccentStrong read as a solid blue dock bar.
+            fill.GetComponent<Image>().color = new Color(0.78f, 0.62f, 0.42f, 0.95f);
             slider.fillRect = fill.GetComponent<RectTransform>();
 
             var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
@@ -1059,9 +1060,10 @@ namespace PaiSho.Game
             string metaPrefix = season != null
                 ? $"{phase} | {season} | Turn {GameManager.Instance.GetTurnNumber()}"
                 : $"{phase} | Turn {GameManager.Instance.GetTurnNumber()}";
+            // ASCII separator — some TMP faces rendered "·" as a stray ">" in the turn pill.
             metaLine.text = humanTurn
-                ? $"{metaPrefix} · Your turn{holdNote}"
-                : $"{metaPrefix} · Computer playing...{holdNote}";
+                ? $"{metaPrefix} - Your turn{holdNote}"
+                : $"{metaPrefix} - Computer playing...{holdNote}";
 
             int hostScore = GameManager.Instance.GetLiveScore(Player.Host);
             int oppScore = GameManager.Instance.GetLiveScore(Player.Opponent);
