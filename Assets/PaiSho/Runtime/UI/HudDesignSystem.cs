@@ -23,7 +23,8 @@ namespace PaiSho.UI
         public static readonly Color Surface = new Color(0.09f, 0.11f, 0.15f, 0.88f);
         public static readonly Color SurfaceRaised = new Color(0.13f, 0.16f, 0.22f, 0.94f);
         public static readonly Color SurfaceMuted = new Color(0.11f, 0.13f, 0.18f, 0.78f);
-        public static readonly Color Scrim = new Color(0.04f, 0.05f, 0.08f, 0.72f);
+        // Near-opaque so hotseat racks cannot read through Pass-the-device.
+        public static readonly Color Scrim = new Color(0.04f, 0.05f, 0.08f, 0.92f);
         public static readonly Color Accent = Hex("#4DA3FF");
         public static readonly Color AccentStrong = Hex("#2B7FE8");
         public static readonly Color Warning = Hex("#FFB020");

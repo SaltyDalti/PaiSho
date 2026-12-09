@@ -361,12 +361,14 @@ namespace PaiSho.Game
 
             var youRt = HudBuilder.CreateRect(scorePill, "You", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             youLine = HudBuilder.CreateText(youRt, "You  0 pts", 17f, FontStyles.Bold, HudDesignSystem.TextPrimary, TextAlignmentOptions.MidlineRight);
+            youLine.textWrappingMode = TextWrappingModes.NoWrap;
             youLine.overflowMode = TextOverflowModes.Ellipsis;
             youRt.gameObject.AddComponent<LayoutElement>().minWidth = 40f;
             RegisterScalableText(youLine, 17f);
 
             var oppRt = HudBuilder.CreateRect(scorePill, "Opponent", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             oppLine = HudBuilder.CreateText(oppRt, "Opponent  0 pts", 13f, FontStyles.Normal, HudDesignSystem.TextSecondary, TextAlignmentOptions.MidlineRight);
+            oppLine.textWrappingMode = TextWrappingModes.NoWrap;
             oppLine.overflowMode = TextOverflowModes.Ellipsis;
             oppRt.gameObject.AddComponent<LayoutElement>().minWidth = 40f;
             RegisterScalableText(oppLine, 13f);
@@ -800,20 +802,40 @@ namespace PaiSho.Game
                 RefreshMenuLabels();
             });
 
+            // Thin track + fill + handle — avoid a solid blue bar reading as a dock button.
             var bg = new GameObject("Background", typeof(RectTransform), typeof(Image));
             bg.transform.SetParent(sliderGo.transform, false);
-            StretchFullRect(bg.GetComponent<RectTransform>());
-            bg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.15f);
+            var bgRt = bg.GetComponent<RectTransform>();
+            bgRt.anchorMin = new Vector2(0f, 0.35f);
+            bgRt.anchorMax = new Vector2(1f, 0.65f);
+            bgRt.offsetMin = Vector2.zero;
+            bgRt.offsetMax = Vector2.zero;
+            bg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.18f);
 
             var fillArea = new GameObject("Fill Area", typeof(RectTransform));
             fillArea.transform.SetParent(sliderGo.transform, false);
-            StretchFullRect(fillArea.GetComponent<RectTransform>());
+            var fillAreaRt = fillArea.GetComponent<RectTransform>();
+            fillAreaRt.anchorMin = new Vector2(0f, 0.35f);
+            fillAreaRt.anchorMax = new Vector2(1f, 0.65f);
+            fillAreaRt.offsetMin = new Vector2(0f, 0f);
+            fillAreaRt.offsetMax = new Vector2(-10f, 0f);
             var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fill.transform.SetParent(fillArea.transform, false);
             StretchFullRect(fill.GetComponent<RectTransform>());
-            fill.GetComponent<Image>().color = HudDesignSystem.Accent;
+            fill.GetComponent<Image>().color = HudDesignSystem.AccentStrong;
             slider.fillRect = fill.GetComponent<RectTransform>();
-            slider.targetGraphic = fill.GetComponent<Image>();
+
+            var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
+            handleArea.transform.SetParent(sliderGo.transform, false);
+            StretchFullRect(handleArea.GetComponent<RectTransform>());
+            var handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+            handle.transform.SetParent(handleArea.transform, false);
+            var handleRt = handle.GetComponent<RectTransform>();
+            handleRt.sizeDelta = new Vector2(16f, 16f);
+            handle.GetComponent<Image>().color = HudDesignSystem.TextPrimary;
+            slider.handleRect = handleRt;
+            slider.targetGraphic = handle.GetComponent<Image>();
+            slider.direction = Slider.Direction.LeftToRight;
 
             volumeMenuSlider = slider;
         }
@@ -916,9 +938,9 @@ namespace PaiSho.Game
             passScrimSheet.gameObject.SetActive(false);
             IsPassScrimShowing = false;
 
-            // After "I'm ready", face the seat that now holds the device.
+            // After "I'm ready", face the seat that now holds the device (snap — don't lose the yaw in a cinematic).
             if (GameManager.Instance != null)
-                BoardCameraController.Active?.FacePlayerSeat(GameManager.Instance.GetCurrentPlayer());
+                BoardCameraController.Active?.FacePlayerSeat(GameManager.Instance.GetCurrentPlayer(), animate: false);
         }
 
         private void MaybeShowHotseatScrim(Player current, int turn)
@@ -1038,8 +1060,8 @@ namespace PaiSho.Game
                 ? $"{phase} | {season} | Turn {GameManager.Instance.GetTurnNumber()}"
                 : $"{phase} | Turn {GameManager.Instance.GetTurnNumber()}";
             metaLine.text = humanTurn
-                ? $"{metaPrefix} | > Your turn{holdNote}"
-                : $"{metaPrefix} | Computer playing...{holdNote}";
+                ? $"{metaPrefix} · Your turn{holdNote}"
+                : $"{metaPrefix} · Computer playing...{holdNote}";
 
             int hostScore = GameManager.Instance.GetLiveScore(Player.Host);
             int oppScore = GameManager.Instance.GetLiveScore(Player.Opponent);
@@ -1068,10 +1090,11 @@ namespace PaiSho.Game
             }
             else
             {
+                // Compact single-line copy so "Harmony … Ring" never wraps mid-phrase.
                 youLine.text =
-                    $"You  {hostScore} pts · Harmony {hostHarmony} · Ring {hostRing}/{HarmonyRingDetector.MinRingSize}";
+                    $"You {hostScore} · H{hostHarmony} · Ring {hostRing}/{HarmonyRingDetector.MinRingSize}";
                 oppLine.text =
-                    $"Opponent  {oppScore} pts · Harmony {oppHarmony} · Ring {oppRing}/{HarmonyRingDetector.MinRingSize}";
+                    $"Opponent {oppScore} · H{oppHarmony} · Ring {oppRing}/{HarmonyRingDetector.MinRingSize}";
             }
 
             GameCoach.Instance?.EvaluateHudState(current, humanTurn);

@@ -844,17 +844,18 @@ namespace PaiSho
             {
                 if (PieceRules.IsRedFlower(type))
                 {
-                    Color terracotta = Color.Lerp(RedGardenTerracotta, typeAccent, 0.1f);
-                    return Color.Lerp(Color.white, terracotta, 0.18f);
+                    // Keep albedo readable but terracotta must still read as red-garden class.
+                    Color terracotta = Color.Lerp(RedGardenTerracotta, typeAccent, 0.08f);
+                    return Color.Lerp(Color.white, terracotta, 0.68f);
                 }
 
-                return Color.Lerp(Color.white, WhiteGardenCeramic, 0.08f);
+                return Color.Lerp(Color.white, WhiteGardenCeramic, 0.06f);
             }
 
             if (PieceRules.IsRedFlower(type))
             {
-                Color warm = Color.Lerp(RedGardenTerracotta, typeAccent, 0.15f);
-                return Color.Lerp(Color.white, warm, 0.45f);
+                Color warm = Color.Lerp(RedGardenTerracotta, typeAccent, 0.12f);
+                return Color.Lerp(Color.white, warm, 0.78f);
             }
 
             if (PieceRules.IsWhiteFlower(type))
@@ -962,8 +963,8 @@ namespace PaiSho
         public static float GetGardenBodySmoothness(PieceType type) =>
             PieceRules.IsRedFlower(type) ? 0.68f : 0.84f;
 
-        // 0.95 filled orthogonal neighbors under foreshortening (far garden looked stacked).
-        public static float GetTileDiameter(float cellSpacing) => cellSpacing * 0.84f;
+        // Keep a clear gap between orthogonal neighbors under far-side foreshortening.
+        public static float GetTileDiameter(float cellSpacing) => cellSpacing * 0.78f;
 
         public struct PiecePrefabMetrics
         {
