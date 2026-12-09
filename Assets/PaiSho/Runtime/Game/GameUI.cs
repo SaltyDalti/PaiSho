@@ -63,6 +63,7 @@ namespace PaiSho.Game
         private RectTransform metaPill;
         private RectTransform scorePill;
         private RectTransform contextPill;
+        private RectTransform dockRoot;
 
         private HudButton passButton;
         private TextMeshProUGUI passButtonLabel;
@@ -87,6 +88,7 @@ namespace PaiSho.Game
         private int lastHostRingThreat = -1;
         private int lastOppRingThreat = -1;
         private int lastHotseatTurnNumber = -1;
+        private Player passScrimSeat = Player.Host;
         private float forfeitArmedUntil;
         private int lastSafeAreaScreenWidth = -1;
         private int lastSafeAreaScreenHeight = -1;
@@ -419,7 +421,7 @@ namespace PaiSho.Game
 
         private void BuildDock(RectTransform safe)
         {
-            var dock = HudBuilder.CreateRect(
+            dockRoot = HudBuilder.CreateRect(
                 safe,
                 "Dock",
                 new Vector2(0.5f, 0f),
@@ -427,6 +429,7 @@ namespace PaiSho.Game
                 new Vector2(0.5f, 0f),
                 new Vector2(0f, 8f),
                 new Vector2(HudDesignSystem.MaxDockWidth, HudDesignSystem.DockHeight + 12f));
+            var dock = dockRoot;
 
             HudBuilder.AddSlicedImage(dock, HudDesignSystem.PanelSprite, Color.white);
 
@@ -925,6 +928,7 @@ namespace PaiSho.Game
             if (passScrimSheet == null)
                 return;
 
+            passScrimSeat = upcomingPlayer;
             string who = upcomingPlayer == Player.Host ? "Host" : "Opponent";
             passScrimText.text = $"Pass the device\n\n{who}'s turn";
             passScrimSheet.gameObject.SetActive(true);
@@ -933,15 +937,15 @@ namespace PaiSho.Game
 
         private void HidePassScrim()
         {
-            if (passScrimSheet == null)
+            if (passScrimSheet == null || !IsPassScrimShowing)
                 return;
 
             passScrimSheet.gameObject.SetActive(false);
             IsPassScrimShowing = false;
 
-            // After "I'm ready", face the seat that now holds the device (snap — don't lose the yaw in a cinematic).
-            if (GameManager.Instance != null)
-                BoardCameraController.Active?.FacePlayerSeat(GameManager.Instance.GetCurrentPlayer(), animate: false);
+            // Face the seat announced on the scrim (not a late GetCurrentPlayer read —
+            // Dev helpers can advance the turn while the scrim is still up).
+            BoardCameraController.Active?.FacePlayerSeat(passScrimSeat, animate: false);
         }
 
         private void MaybeShowHotseatScrim(Player current, int turn)
@@ -1257,6 +1261,7 @@ namespace PaiSho.Game
             // Clear stale forfeit-confirm / illegal-move toast above the results card.
             GameplayFeedback.Clear();
             forfeitArmedUntil = 0f;
+            SetMatchChromeVisible(false);
 
             endScreenGroup.gameObject.SetActive(true);
             endScreenGroup.alpha = 1f;
@@ -1326,6 +1331,19 @@ namespace PaiSho.Game
 
             endScreenGroup.gameObject.SetActive(false);
             endScreenGroup.blocksRaycasts = false;
+            SetMatchChromeVisible(true);
+        }
+
+        private void SetMatchChromeVisible(bool visible)
+        {
+            if (metaPill != null)
+                metaPill.gameObject.SetActive(visible);
+            if (scorePill != null)
+                scorePill.gameObject.SetActive(visible);
+            if (contextPill != null)
+                contextPill.gameObject.SetActive(visible);
+            if (dockRoot != null)
+                dockRoot.gameObject.SetActive(visible);
         }
 
         private static string FriendlyPhase()

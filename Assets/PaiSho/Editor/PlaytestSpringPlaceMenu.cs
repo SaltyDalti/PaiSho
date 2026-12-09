@@ -31,7 +31,18 @@ namespace PaiSho.EditorTools
             }
 
             int coordinate = legal[0];
-            bool ok = TileSelector.Instance.TryPlaceTile(player, type, coordinate);
+            // Skip place animation so EndTurn / pass-scrim land before the next Dev action.
+            HeadlessActionExecutor.Begin();
+            bool ok;
+            try
+            {
+                ok = TileSelector.Instance.TryPlaceTile(player, type, coordinate);
+            }
+            finally
+            {
+                HeadlessActionExecutor.End();
+            }
+
             Debug.Log($"[Dev] Place First Legal: {player} {type} @ {coordinate} ok={ok} (legal={legal.Count})");
         }
 
