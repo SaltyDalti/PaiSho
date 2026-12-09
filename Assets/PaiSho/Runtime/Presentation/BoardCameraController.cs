@@ -203,10 +203,12 @@ namespace PaiSho
                 targetDistance = defaultDistance;
                 distance = defaultDistance;
                 ApplyTransformImmediate();
+                Debug.Log($"[Dev] FacePlayerSeat {player} yaw={seatYaw:0.#} (snap)");
                 return;
             }
 
             BeginReturnToRest(Mathf.Max(0.45f, returnDuration * 0.85f));
+            Debug.Log($"[Dev] FacePlayerSeat {player} yaw={seatYaw:0.#} (animate)");
         }
 
         public void FocusPlacementTarget(int coordinate, float travelDuration, bool force = false)
