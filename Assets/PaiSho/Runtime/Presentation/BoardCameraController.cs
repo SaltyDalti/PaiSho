@@ -146,6 +146,68 @@ namespace PaiSho
             ConfigureGameplayView(camera, layout, contentBounds, hudBottomReserve, padding);
         }
 
+        /// <summary>
+        /// Hotseat: yaw the orbit so the player holding the device faces their near side
+        /// (Host/south = 0°, Opponent/north = 180°). No-op while AI owns the far seat.
+        /// </summary>
+        public void FacePlayerSeat(Player player, bool animate = true)
+        {
+            if (!configured)
+                return;
+
+            if (AiController.Instance != null && AiController.Instance.IsAiEnabled && player == Player.Opponent)
+                return;
+
+            float seatYaw = player == Player.Host ? 0f : 180f;
+            defaultYaw = seatYaw;
+
+            Vector3 focus = defaultFocusPoint;
+            BoardLayout layout = BoardManager.Instance != null ? BoardManager.Instance.GetBoardLayout() : null;
+            if (layout != null)
+            {
+                Vector3 towardSeat = player == Player.Host
+                    ? layout.CoordinateToWorld(BoardUtils.SouthGate) - layout.CoordinateToWorld(BoardUtils.MiddleGate)
+                    : layout.CoordinateToWorld(BoardUtils.NorthGate) - layout.CoordinateToWorld(BoardUtils.MiddleGate);
+                towardSeat.y = 0f;
+                if (towardSeat.sqrMagnitude > 0.0001f)
+                {
+                    towardSeat.Normalize();
+                    float bias = Vector3.Distance(
+                        layout.CoordinateToWorld(BoardUtils.SouthGate),
+                        layout.CoordinateToWorld(BoardUtils.NorthGate)) * 0.06f;
+                    Vector3 mid = layout.CoordinateToWorld(BoardUtils.MiddleGate);
+                    focus = mid + towardSeat * bias;
+                    focus.y = defaultFocusPoint.y;
+                }
+            }
+
+            defaultFocusPoint = focus;
+            restFocusPoint = focus;
+            restDistance = defaultDistance;
+            restYaw = seatYaw;
+            restPitch = defaultPitch;
+
+            if (!animate || GameSession.ReduceMotion)
+            {
+                if (cinematicRoutine != null)
+                {
+                    StopCoroutine(cinematicRoutine);
+                    cinematicRoutine = null;
+                }
+
+                yaw = seatYaw;
+                pitch = defaultPitch;
+                targetFocusPoint = focus;
+                focusPoint = focus;
+                targetDistance = defaultDistance;
+                distance = defaultDistance;
+                ApplyTransformImmediate();
+                return;
+            }
+
+            BeginReturnToRest(Mathf.Max(0.45f, returnDuration * 0.85f));
+        }
+
         public void FocusPlacementTarget(int coordinate, float travelDuration, bool force = false)
         {
             if (!ShouldUseCinematicFocus(force) || BoardManager.Instance == null)

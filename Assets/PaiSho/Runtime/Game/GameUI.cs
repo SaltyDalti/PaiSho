@@ -527,17 +527,17 @@ namespace PaiSho.Game
 
         private void BuildToast(RectTransform safe)
         {
-            // Top-center: tips/errors must not sit on the host garden / tray (bottom stack already owns that lane).
+            // Mid-upper banner: illegal-move reasons must read clearly (not a thin letterbox line).
             var toast = HudBuilder.CreateRect(
                 safe,
                 "Toast",
                 new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f),
-                new Vector2(0f, -HudDesignSystem.PillHeight - 12f),
-                new Vector2(560f, HudDesignSystem.PillHeight));
+                new Vector2(0f, -HudDesignSystem.PillHeight - 28f),
+                new Vector2(640f, 72f));
 
-            HudBuilder.AddSlicedImage(toast, HudDesignSystem.PillSprite, new Color(0.22f, 0.1f, 0.12f, 0.92f));
+            HudBuilder.AddSlicedImage(toast, HudDesignSystem.PanelSprite, new Color(0.28f, 0.1f, 0.12f, 0.96f));
             toastGroup = toast.gameObject.AddComponent<CanvasGroup>();
             toastGroup.alpha = 0f;
             toastGroup.blocksRaycasts = false;
@@ -545,11 +545,12 @@ namespace PaiSho.Game
             toastRestPosition = toast.anchoredPosition;
 
             var label = HudBuilder.CreateRect(toast, "Label", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            label.offsetMin = new Vector2(16f, 8f);
-            label.offsetMax = new Vector2(-16f, -8f);
-            toastLine = HudBuilder.CreateText(label, "", 16f, FontStyles.Bold, HudDesignSystem.Danger, TextAlignmentOptions.Center);
+            label.offsetMin = new Vector2(20f, 12f);
+            label.offsetMax = new Vector2(-20f, -12f);
+            toastLine = HudBuilder.CreateText(label, "", 18f, FontStyles.Bold, HudDesignSystem.TextPrimary, TextAlignmentOptions.Center);
+            toastLine.textWrappingMode = TextWrappingModes.Normal;
             toastLine.overflowMode = TextOverflowModes.Ellipsis;
-            RegisterScalableText(toastLine, 16f);
+            RegisterScalableText(toastLine, 18f);
         }
 
         private void BuildSheets(RectTransform safe)
@@ -650,15 +651,17 @@ namespace PaiSho.Game
 
         private void BuildMenuSheet(RectTransform safe)
         {
-            // Cap height so short WebGL / phone viewports keep some board visible; list scrolls inside.
+            // Stretch between dock and top chrome so Forfeit / Title / Close stay reachable via scroll.
             menuSheet = HudBuilder.CreateRect(
                 safe,
                 "MenuSheet",
                 new Vector2(0.5f, 0f),
-                new Vector2(0.5f, 0f),
-                new Vector2(0.5f, 0f),
-                new Vector2(0f, HudDesignSystem.DockHeight + 20f),
-                new Vector2(420f, 520f));
+                new Vector2(0.5f, 1f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            menuSheet.offsetMin = new Vector2(-210f, HudDesignSystem.DockHeight + 24f);
+            menuSheet.offsetMax = new Vector2(210f, -(HudDesignSystem.PillHeight + 16f));
 
             HudBuilder.AddSlicedImage(menuSheet, HudDesignSystem.PanelSprite, Color.white, raycast: true);
 
@@ -912,6 +915,10 @@ namespace PaiSho.Game
 
             passScrimSheet.gameObject.SetActive(false);
             IsPassScrimShowing = false;
+
+            // After "I'm ready", face the seat that now holds the device.
+            if (GameManager.Instance != null)
+                BoardCameraController.Active?.FacePlayerSeat(GameManager.Instance.GetCurrentPlayer());
         }
 
         private void MaybeShowHotseatScrim(Player current, int turn)
@@ -975,8 +982,9 @@ namespace PaiSho.Game
             RegisterScalableText(endTitle, 28f);
 
             var bodyRt = HudBuilder.CreateRect(card, "Body", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            // Leave room above for the title strip and below for Play again / Title.
             bodyRt.offsetMin = new Vector2(24f, 80f);
-            bodyRt.offsetMax = new Vector2(-24f, -8f);
+            bodyRt.offsetMax = new Vector2(-24f, -64f);
             endBody = HudBuilder.CreateText(bodyRt, "", 17f, FontStyles.Normal, HudDesignSystem.TextPrimary, TextAlignmentOptions.Top);
             RegisterScalableText(endBody, 17f);
 
@@ -1221,6 +1229,10 @@ namespace PaiSho.Game
             if (GameEndManager.Instance == null || endScreenGroup == null)
                 return;
 
+            // Clear stale forfeit-confirm / illegal-move toast above the results card.
+            GameplayFeedback.Clear();
+            forfeitArmedUntil = 0f;
+
             endScreenGroup.gameObject.SetActive(true);
             endScreenGroup.alpha = 1f;
             endScreenGroup.blocksRaycasts = true;
@@ -1228,29 +1240,59 @@ namespace PaiSho.Game
             Player? winner = GameEndManager.Instance.Winner;
             bool youWon = winner.HasValue && winner.Value == Player.Host;
             bool vsAi = AiController.Instance != null && AiController.Instance.IsAiEnabled;
+            string reason = GameEndManager.Instance.WinReason ?? "";
+            bool forfeited = reason.IndexOf("forfeit", StringComparison.OrdinalIgnoreCase) >= 0;
 
             endTitle.text = !winner.HasValue
                 ? "A quiet draw"
-                : youWon ? "Victory!" : (vsAi ? "Defeat" : $"{winner.Value} wins");
-
-            string outcome = !winner.HasValue
-                ? "Neither garden closed a ring — the match ends in balance."
                 : youWon
-                    ? "You win this match."
+                    ? "Victory!"
                     : vsAi
-                        ? "The computer wins this match."
-                        : $"{winner.Value} wins this match.";
+                        ? "Defeat"
+                        : $"{FormatSeatName(winner.Value)} wins";
 
-            // Guarantee a study log even if resolve somehow skipped export.
-            string logPath = GameLogManager.Instance?.EnsureMatchEndExport();
-            string logNote = string.IsNullOrEmpty(logPath)
-                ? "Match log could not be saved."
-                : $"Log: {Path.GetFileName(logPath)}";
+            string body;
+            if (forfeited)
+            {
+                // Title already says who won — body is the forfeit note only (no second win line).
+                string forfeiter = reason.StartsWith("Host", StringComparison.OrdinalIgnoreCase) ? "Host"
+                    : reason.StartsWith("Opponent", StringComparison.OrdinalIgnoreCase) ? "Opponent"
+                    : "A player";
+                body = $"{forfeiter} forfeited the match.";
+            }
+            else if (!winner.HasValue)
+            {
+                body = "Neither garden closed a ring — the match ends in balance.";
+            }
+            else if (youWon)
+            {
+                body = string.IsNullOrWhiteSpace(reason) || reason == "Harmony Ring"
+                    ? "You win this match."
+                    : $"{reason}\n\nYou win this match.";
+            }
+            else if (vsAi)
+            {
+                body = string.IsNullOrWhiteSpace(reason) || reason == "Harmony Ring"
+                    ? "The computer wins this match."
+                    : $"{reason}\n\nThe computer wins this match.";
+            }
+            else
+            {
+                body = string.IsNullOrWhiteSpace(reason) || reason == "Harmony Ring"
+                    ? $"{FormatSeatName(winner.Value)} wins this match."
+                    : $"{reason}\n\n{FormatSeatName(winner.Value)} wins this match.";
+            }
+
+            // Keep the .tsv path out of the card — export still happens; toast if needed.
+            GameLogManager.Instance?.EnsureMatchEndExport();
 
             endBody.text =
-                $"{GameEndManager.Instance.WinReason}\n\n{outcome}\n\n" +
-                $"Host {GameEndManager.Instance.HostScore}  |  Guest {GameEndManager.Instance.OpponentScore}\n\n{logNote}";
+                $"{body}\n\n" +
+                $"Host {GameEndManager.Instance.HostScore}  |  Opponent {GameEndManager.Instance.OpponentScore}";
         }
+
+        private static string FormatSeatName(Player player) =>
+            player == Player.Host ? "Host" : "Opponent";
 
         private void HideEndScreen()
         {
@@ -1274,6 +1316,10 @@ namespace PaiSho.Game
 
         private static string BuildContextMessage(Player current)
         {
+            // Surface illegal-move / confirm reasons on the dock context, not only the toast.
+            if (GameplayFeedback.TryGetMessage(out string feedback))
+                return feedback;
+
             bool houseExtras = MatchRules.HouseExtrasEnabled;
 
             if (houseExtras && EchoTileManager.Instance != null && EchoTileManager.Instance.HasPendingEchoChoice)
@@ -1309,7 +1355,7 @@ namespace PaiSho.Game
             if (BoardPieceDragController.Instance != null && BoardPieceDragController.Instance.IsDragging)
                 return "Release on a blue marker.";
 
-            if (HandTrayController.Instance != null && HandTrayController.Instance.IsDragging)
+            if (HandTrayController.Instance != null && HandTrayController.Instance.IsTrayDragActive)
                 return "Release to place from your rack.";
 
             if (houseExtras && GameInputController.Instance?.MomentumMode == MomentumSpendMode.Revive)

@@ -44,6 +44,9 @@ namespace PaiSho.Game
 
         public bool IsDragging => activeDrag != null || isSnappingBack;
 
+        /// <summary>True only while a rack tile is held — not during snap-back.</summary>
+        public bool IsTrayDragActive => activeDrag != null;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -226,7 +229,16 @@ namespace PaiSho.Game
                 return;
 
             if (GameUI.IsBlockingBoardInput)
+            {
+                // Menu / pass scrim / end card: never leave a live rack drag hanging
+                // (dock would stick on "Release to place from your rack.").
+                if (activeDrag != null || isSnappingBack)
+                    CancelDrag();
+                EnsureTrayRoots();
+                RefreshTrayVisibility(hostTray);
+                RefreshTrayVisibility(opponentTray);
                 return;
+            }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
             // Title screen: do not EnsureTrayRoots / FindAnyObject every frame before New Game
@@ -423,6 +435,10 @@ namespace PaiSho.Game
                 return true;
 
             if (GameManager.Instance == null)
+                return true;
+
+            // Pass-the-device scrim: hide every rack so the upcoming hand stays secret.
+            if (GameUI.IsPassScrimShowing)
                 return true;
 
             // Hotseat: keep hands secret between passes — hide whoever isn't currently up.
@@ -1078,6 +1094,9 @@ namespace PaiSho.Game
             handle = bestHandle;
             return true;
         }
+
+        /// <summary>Cancel an in-progress rack drag or snap-back (Escape / modal open).</summary>
+        public void CancelActiveDrag() => CancelDrag();
 
         private void CancelDrag()
         {

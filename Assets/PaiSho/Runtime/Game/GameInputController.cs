@@ -95,7 +95,10 @@ namespace PaiSho.Game
             if (GameStateManager.Instance != null && GameStateManager.Instance.IsSpringPhase())
             {
                 if (Keyboard.current.escapeKey.wasPressedThisFrame)
+                {
+                    HandTrayController.Instance?.CancelActiveDrag();
                     ClearSelection();
+                }
                 return;
             }
 
@@ -153,7 +156,10 @@ namespace PaiSho.Game
             }
 
             if (Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                HandTrayController.Instance?.CancelActiveDrag();
                 ClearSelection();
+            }
 
             if (Keyboard.current.eKey.wasPressedThisFrame && GameManager.Instance != null)
             {

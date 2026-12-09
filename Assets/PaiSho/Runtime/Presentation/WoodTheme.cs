@@ -20,10 +20,13 @@ namespace PaiSho
         public static readonly Color GridLineWood = Hex("#1A120C");
         public static readonly Color BoardBaseWood = Hex("#C4A060");
 
-        // Tile body — glazed ceramic (host) and terracotta (opponent)
+        // Tile body — glazed ceramic (white garden class) and terracotta (red garden class).
+        // Disc color follows flower garden class, not Host/Opponent seat ownership.
         public static readonly Color TileWoodBase = Hex("#E8E2D8");
         public static readonly Color HostCeramic = Hex("#F4F0EA");
         public static readonly Color OpponentTerracotta = Hex("#9E4A38");
+        public static readonly Color WhiteGardenCeramic = HostCeramic;
+        public static readonly Color RedGardenTerracotta = OpponentTerracotta;
         public static readonly Color HostWood = HostCeramic;
         public static readonly Color OpponentWood = OpponentTerracotta;
 
@@ -799,8 +802,8 @@ namespace PaiSho
                 return;
 
             Color color = GetOwnerBodyColor(owner, type);
-            float smoothness = GetOwnerBodySmoothness(owner);
-            float metallic = owner == Player.Host ? 0.03f : 0.05f;
+            float smoothness = GetGardenBodySmoothness(type);
+            float metallic = PieceRules.IsRedFlower(type) ? 0.05f : 0.03f;
             renderer.material = CreateCeramicMaterial(color, smoothness, metallic);
         }
 
@@ -826,31 +829,42 @@ namespace PaiSho
             if (material.HasProperty("_Smoothness"))
                 material.SetFloat("_Smoothness", smoothness);
             if (material.HasProperty("_Metallic"))
-                material.SetFloat("_Metallic", owner == Player.Host ? 0.02f : 0.06f);
+                material.SetFloat("_Metallic", PieceRules.IsRedFlower(type) ? 0.06f : 0.02f);
 
             renderer.material = material;
         }
 
         public static Color GetOwnerTextureTint(Player owner, PieceType type, bool distinctTemplates = false)
         {
+            // owner retained for call-site compatibility; disc tint is garden-class based.
+            _ = owner;
+            Color typeAccent = GetTileBodyColor(type);
+
             if (distinctTemplates)
             {
-                if (owner == Player.Host)
-                    return Color.Lerp(Color.white, HostWood, 0.08f);
+                if (PieceRules.IsRedFlower(type))
+                {
+                    Color terracotta = Color.Lerp(RedGardenTerracotta, typeAccent, 0.1f);
+                    return Color.Lerp(Color.white, terracotta, 0.18f);
+                }
 
-                Color terracotta = Color.Lerp(OpponentWood, GetTileBodyColor(type), 0.1f);
-                return Color.Lerp(Color.white, terracotta, 0.18f);
+                return Color.Lerp(Color.white, WhiteGardenCeramic, 0.08f);
             }
 
-            Color typeAccent = GetTileBodyColor(type);
-            if (owner == Player.Host)
+            if (PieceRules.IsRedFlower(type))
             {
-                Color stone = Color.Lerp(HostWood, Color.white, 0.55f);
+                Color warm = Color.Lerp(RedGardenTerracotta, typeAccent, 0.15f);
+                return Color.Lerp(Color.white, warm, 0.45f);
+            }
+
+            if (PieceRules.IsWhiteFlower(type))
+            {
+                Color stone = Color.Lerp(WhiteGardenCeramic, Color.white, 0.55f);
                 return Color.Lerp(stone, typeAccent, 0.03f);
             }
 
-            Color warm = Color.Lerp(OpponentWood, typeAccent, 0.15f);
-            return Color.Lerp(Color.white, warm, 0.45f);
+            // Neutrals / specials: readable wood accent without seat coloring.
+            return Color.Lerp(Color.white, typeAccent, 0.28f);
         }
 
         public static void ApplyFlowerColor(Renderer renderer, Color color)
@@ -929,18 +943,27 @@ namespace PaiSho
 
         public static Color GetOwnerBodyColor(Player owner, PieceType type)
         {
-            Color baseBody = owner == Player.Host ? HostCeramic : OpponentTerracotta;
+            // Disc color matches garden class (white/red). Seat ownership does not tint the body.
+            _ = owner;
             Color typeAccent = GetTileBodyColor(type);
-            float typeMix = owner == Player.Host ? 0.04f : 0.1f;
-            return Color.Lerp(baseBody, typeAccent, typeMix);
+            if (PieceRules.IsWhiteFlower(type))
+                return Color.Lerp(WhiteGardenCeramic, typeAccent, 0.04f);
+            if (PieceRules.IsRedFlower(type))
+                return Color.Lerp(RedGardenTerracotta, typeAccent, 0.1f);
+            return Color.Lerp(WhiteGardenCeramic, typeAccent, 0.32f);
         }
 
         public static float GetOwnerBodySmoothness(Player owner)
         {
+            // Legacy seat-based API — prefer GetGardenBodySmoothness for new call sites.
             return owner == Player.Host ? 0.84f : 0.68f;
         }
 
-        public static float GetTileDiameter(float cellSpacing) => cellSpacing * 0.95f;
+        public static float GetGardenBodySmoothness(PieceType type) =>
+            PieceRules.IsRedFlower(type) ? 0.68f : 0.84f;
+
+        // 0.95 filled orthogonal neighbors under foreshortening (far garden looked stacked).
+        public static float GetTileDiameter(float cellSpacing) => cellSpacing * 0.84f;
 
         public struct PiecePrefabMetrics
         {
