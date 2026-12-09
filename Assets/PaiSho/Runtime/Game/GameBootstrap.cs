@@ -116,6 +116,7 @@ namespace PaiSho.Game
             GameLogManager.Instance?.ClearEntries();
             AiPlanMemory.Clear();
             HandTrayController.Instance?.Refresh();
+            GameInputController.Instance?.SyncSelectionToPhase();
             FrameCameraOnBoard();
             GameManager.Instance.RefreshLiveScores();
             DebugLogger.Log("--- New match ---");

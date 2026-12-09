@@ -377,6 +377,10 @@ namespace PaiSho.Game
         {
             ClearMomentumMode();
             SelectedBoardPiece = null;
+            // Same spring flower already highlighted (often via GetSpringDrawnFlower) — keep markers.
+            if (SelectedHandType == type)
+                return;
+
             SelectedHandType = type;
             RefreshHighlights();
         }

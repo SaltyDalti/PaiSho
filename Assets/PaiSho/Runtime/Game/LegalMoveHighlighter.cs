@@ -19,6 +19,9 @@ namespace PaiSho.Game
         private int? hoveredCoordinate;
         private int markerSpawnIndex;
         private GameObject hoverGlow;
+        private PieceType? shownPlacementType;
+        private Player? shownPlacementPlayer;
+        private bool shownPlacementIsSpring;
 
         private void Awake()
         {
@@ -199,25 +202,48 @@ namespace PaiSho.Game
             Player? player,
             PieceType? placingType)
         {
+            bool springPhase = GameStateManager.Instance != null && GameStateManager.Instance.IsSpringPhase();
+
+            // Tray BeginDrag used to ClearSelection + PreviewPlacement → two full gem floods in one
+            // press (Destroy deferred). Skip rebuild when spring already shows this flower.
+            if (springPhase &&
+                placingType.HasValue &&
+                shownPlacementIsSpring &&
+                shownPlacementType == placingType &&
+                shownPlacementPlayer == player &&
+                markers.Count > 0)
+            {
+                currentSelectedPiece = null;
+                return;
+            }
+
             ClearMoveMarkers();
             currentSelectedPiece = null;
+            shownPlacementType = placingType;
+            shownPlacementPlayer = player;
+            shownPlacementIsSpring = springPhase;
 
             if (layout == null)
                 layout = FindAnyObjectByType<BoardLayout>();
             if (layout == null)
                 return;
 
+            // Spring plants on own-side gardens — port entry markers are play-phase only and
+            // were baiting Host into illegal East/West drops (gold PortGlow over muted blues).
             var legalPorts = new HashSet<int>();
-            if (player.HasValue && placingType.HasValue && PieceRules.IsBasicFlower(placingType.Value))
+            if (!springPhase &&
+                player.HasValue &&
+                placingType.HasValue &&
+                PieceRules.IsBasicFlower(placingType.Value))
             {
                 foreach (int port in PieceRules.GetLegalEntryPorts(player.Value, placingType.Value))
                     legalPorts.Add(port);
             }
 
             foreach (int coordinate in coordinates)
-                CreateMarker(coordinate, false);
+                CreateMarker(coordinate, false, isMomentum: false, springPlacement: springPhase);
 
-            if (placingType.HasValue && PieceRules.IsBasicFlower(placingType.Value))
+            if (!springPhase && placingType.HasValue && PieceRules.IsBasicFlower(placingType.Value))
                 DrawPortMarkers(legalPorts);
         }
 
@@ -244,6 +270,9 @@ namespace PaiSho.Game
             }
 
             markers.Clear();
+            shownPlacementType = null;
+            shownPlacementPlayer = null;
+            shownPlacementIsSpring = false;
             ClearContext();
             if (hoverGlow != null)
             {
@@ -277,12 +306,14 @@ namespace PaiSho.Game
             reveal.Configure(0.08f + markerSpawnIndex * 0.012f, 0.32f);
         }
 
-        private void CreateMarker(int coordinate, bool isCapture, bool isMomentum = false)
+        private void CreateMarker(int coordinate, bool isCapture, bool isMomentum = false, bool springPlacement = false)
         {
             if (markers.ContainsKey(coordinate))
                 return;
 
-            var marker = WoodTheme.CreateMoveGemMarker(layout, coordinate, isCapture, isMomentum);
+            GameObject marker = springPlacement && !isCapture && !isMomentum
+                ? WoodTheme.CreateSpringPlacementMarker(layout, coordinate)
+                : WoodTheme.CreateMoveGemMarker(layout, coordinate, isCapture, isMomentum);
             marker.transform.SetParent(root, true);
             markers[coordinate] = marker;
             markerSpawnIndex++;
