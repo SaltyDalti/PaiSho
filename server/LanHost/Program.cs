@@ -83,6 +83,42 @@ app.MapGet("/v1/matches/{matchId}", (string matchId, MatchEngine engine) =>
     return Results.Json(engine.GetSnapshot(), jsonOptions);
 });
 
+// LAN extension: Host alone fills Opponent with the computer and starts Spring.
+// Keeps docs/match-lifecycle-api.md create/join/moves/events contract unchanged.
+app.MapPost("/v1/matches/{matchId}/start-vs-computer", async (string matchId, HttpRequest req, MatchEngine engine, MatchBroadcaster hub) =>
+{
+    if (!string.Equals(engine.MatchId, matchId, StringComparison.Ordinal))
+        return Results.Json(new ErrorResponse { Code = "404", Reason = "match_not_found" }, jsonOptions, statusCode: 404);
+
+    string? playerId = ExtractPlayerId(req);
+    if (string.IsNullOrWhiteSpace(playerId) && req.ContentLength > 0)
+    {
+        using var doc = await JsonDocument.ParseAsync(req.Body);
+        if (doc.RootElement.TryGetProperty("playerId", out JsonElement idEl))
+            playerId = idEl.GetString();
+    }
+
+    MoveOutcome outcome = engine.StartVsComputer(playerId);
+    if (!outcome.Ok)
+    {
+        int status = outcome.Code switch
+        {
+            "403" => 403,
+            "404" => 404,
+            _ => 422
+        };
+        return Results.Json(new ErrorResponse
+        {
+            Code = outcome.Code == "403" ? (outcome.Reason ?? "forbidden") : "illegal_action",
+            Reason = outcome.Reason,
+            Version = outcome.Version
+        }, jsonOptions, statusCode: status);
+    }
+
+    await hub.BroadcastAsync(new WsEnvelope { Type = "snapshot", Match = outcome.Snapshot });
+    return Results.Json(outcome.Snapshot!, jsonOptions);
+});
+
 app.MapPost("/v1/matches/{matchId}/moves", async (string matchId, HttpRequest req, MatchEngine engine, MatchBroadcaster hub) =>
 {
     if (!string.Equals(engine.MatchId, matchId, StringComparison.Ordinal))
@@ -196,6 +232,7 @@ static void PrintLanUrls(int port)
     foreach ((string ip, string nic) in GetLanIPv4Addresses())
         Console.WriteLine($"Phone:   http://{ip}:{port}/   ({nic})");
     Console.WriteLine("Join: first phone = Host, second = Opponent, further = spectators (read-only).");
+    Console.WriteLine("Solo:  Host alone can POST /v1/matches/{{id}}/start-vs-computer to play the AI.");
     Console.WriteLine("API:     POST /v1/matches  |  POST /v1/matches/{{id}}/join  |  WS /v1/matches/{{id}}/ws");
     Console.WriteLine("==========================================");
     Console.WriteLine();

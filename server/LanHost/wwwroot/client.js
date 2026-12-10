@@ -11,6 +11,8 @@
     seatBadge: document.getElementById("seatBadge"),
     turnLine: document.getElementById("turnLine"),
     drawLine: document.getElementById("drawLine"),
+    soloStart: document.getElementById("soloStart"),
+    startAiBtn: document.getElementById("startAiBtn"),
     board: document.getElementById("board"),
     hand: document.getElementById("hand"),
     message: document.getElementById("message"),
@@ -36,6 +38,7 @@
   };
 
   els.joinBtn.addEventListener("click", () => joinMatch());
+  els.startAiBtn.addEventListener("click", () => startVsComputer());
   els.resignBtn.addEventListener("click", () => submitAction({ type: "resign" }));
   els.newMatchBtn.addEventListener("click", () => createMatch());
 
@@ -90,6 +93,29 @@
     showTable();
     connectWs(match.matchId);
     render();
+    if (identity.seat === "host" && match.status === "waiting" && match.canStartVsComputer) {
+      setMessage("Waiting for a second phone — or Start vs Computer.");
+    }
+  }
+
+  async function startVsComputer() {
+    if (!identity || !match || identity.seat !== "host") return;
+    setMessage("");
+    try {
+      match = await api("POST", `/v1/matches/${match.matchId}/start-vs-computer`, {
+        playerId: identity.playerId,
+      }, {
+        Authorization: `Bearer ${identity.playerId}`,
+      });
+      render();
+      setMessage("Computer seated as Opponent. Place your spring flower.");
+    } catch (err) {
+      setMessage(err.message || String(err));
+      try {
+        match = await api("GET", `/v1/matches/${match.matchId}`);
+        render();
+      } catch (_) { /* ignore */ }
+    }
   }
 
   function connectWs(matchId) {
@@ -137,11 +163,24 @@
 
     const yourTurn = match.currentSeat === identity.seat && identity.role === "player";
     const phase = match.phase || "?";
+    const waitingOnAi = match.opponentIsAi && match.currentSeat === "opponent";
     els.turnLine.textContent = match.status === "finished"
       ? `Finished — winner: ${match.winnerSeat || "?"}`
       : match.status === "waiting"
-        ? "Waiting for both seats…"
-        : `${phase} · turn ${match.turnNumber} · ${yourTurn ? "Your turn" : `Waiting on ${match.currentSeat}`}`;
+        ? (identity.seat === "host"
+          ? "Waiting for Opponent — or start vs Computer"
+          : "Waiting for both seats…")
+        : `${phase} · turn ${match.turnNumber} · ${
+            yourTurn ? "Your turn"
+              : waitingOnAi ? "Computer playing…"
+              : `Waiting on ${match.currentSeat}`
+          }`;
+
+    const showSolo = identity.seat === "host"
+      && identity.role === "player"
+      && match.status === "waiting"
+      && !!match.canStartVsComputer;
+    els.soloStart.classList.toggle("hidden", !showSolo);
 
     if (match.phase === "Spring") {
       const draw = match.springDraw?.[identity.seat];
