@@ -2,12 +2,36 @@
 
 Two phones on the same Wi-Fi play against each other — or one phone plays Host vs the computer. The Mac runs an authoritative host; phones are browser clients.
 
-## Start the host (Mac)
+## One-click Desktop (Mac)
+
+On this Mac (Sarasol), double-click:
+
+**`~/Desktop/Harmonic Journey LAN.command`**
+
+That Desktop item is a symlink to `scripts/start-lan-host.command` in the repo. It:
+
+1. Puts `~/.dotnet` on `PATH`
+2. `cd`s to `server/LanHost`
+3. Starts `dotnet run` only if nothing is already listening on `:5080` (otherwise reuses it)
+4. Detects Wi-Fi IPv4 (`en0` preferred)
+5. Opens the Mac browser to `http://127.0.0.1:5080/`
+6. Shows a big phone-URL reminder (Terminal banner + dialog): `http://<lan-ip>:5080/`
+7. Leaves the server running after the click (`nohup`; closing the Terminal window does not kill the host)
+
+First time macOS may ask to allow the `.command` in Terminal — choose Open / Allow.
+
+## Start the host (Mac, manual)
 
 ```bash
 export PATH="$HOME/.dotnet:$PATH"
 cd server/LanHost
 dotnet run
+```
+
+Or from the repo root:
+
+```bash
+./scripts/start-lan-host.command
 ```
 
 Binds `0.0.0.0:5080`. On start it prints LAN URLs (including `en0`).
