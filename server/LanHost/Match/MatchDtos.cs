@@ -25,6 +25,10 @@ public sealed class MatchSnapshotDto
     [JsonPropertyName("winnerSeat")] public string? WinnerSeat { get; init; }
     [JsonPropertyName("lastEvent")] public string? LastEvent { get; init; }
     [JsonPropertyName("turnNumber")] public int TurnNumber { get; init; }
+    /// <summary>True when Host is alone in waiting and may fill Opponent with the computer.</summary>
+    [JsonPropertyName("canStartVsComputer")] public bool CanStartVsComputer { get; init; }
+    /// <summary>True when the Opponent seat is the LAN computer (not a second phone).</summary>
+    [JsonPropertyName("opponentIsAi")] public bool OpponentIsAi { get; init; }
 }
 
 public sealed class BoardDto

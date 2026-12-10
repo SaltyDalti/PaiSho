@@ -19,3 +19,5 @@ dotnet run
 Phones on the same Wi-Fi open `http://<mac-lan-ip>:5080/`.
 
 First join → Host, second → Opponent, further → spectators (read-only).
+
+Host alone can `POST /v1/matches/{id}/start-vs-computer` to seat a Domain legal-move AI as Opponent.

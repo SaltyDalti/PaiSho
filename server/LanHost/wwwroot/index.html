@@ -15,7 +15,7 @@
     </header>
 
     <section id="lobby" class="lobby">
-      <p class="lede">Same Wi‑Fi as the host Mac. First phone is Host, second is Opponent.</p>
+      <p class="lede">Same Wi‑Fi as the host Mac. First phone is Host, second is Opponent — or Host can start solo vs the computer.</p>
       <button id="joinBtn" type="button" class="cta">Join match</button>
       <p id="lobbyNote" class="note"></p>
     </section>
@@ -25,6 +25,10 @@
         <div id="seatBadge" class="seat-badge"></div>
         <div id="turnLine" class="turn-line"></div>
         <div id="drawLine" class="draw-line"></div>
+      </div>
+      <div id="soloStart" class="solo-start hidden">
+        <p class="solo-note">No second phone yet. Play against the computer, or wait for Opponent to join.</p>
+        <button id="startAiBtn" type="button" class="cta">Start vs Computer</button>
       </div>
 
       <div class="board-wrap">

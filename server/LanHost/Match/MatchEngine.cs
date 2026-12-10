@@ -71,6 +71,10 @@ public sealed class MatchEngine
                 ? "p_" + Guid.NewGuid().ToString("N")[..12]
                 : preferredPlayerId.Trim();
 
+            // Never let a phone claim the reserved computer id.
+            if (SimpleMatchAi.IsAiPlayerId(playerId))
+                playerId = "p_" + Guid.NewGuid().ToString("N")[..12];
+
             // Reconnect: same playerId keeps their seat.
             foreach (Seat seat in new[] { Seat.Host, Seat.Opponent })
             {
@@ -150,12 +154,44 @@ public sealed class MatchEngine
         lock (_gate) return BuildSnapshotUnlocked();
     }
 
+    /// <summary>
+    /// Host alone in waiting: seat the computer as Opponent and begin Spring.
+    /// Disabled once a second phone has claimed Opponent.
+    /// </summary>
+    public MoveOutcome StartVsComputer(string? hostPlayerId)
+    {
+        lock (_gate)
+        {
+            if (string.IsNullOrWhiteSpace(hostPlayerId))
+                return MoveOutcome.Fail("403", "missing_player", _version);
+
+            if (!TrySeatForPlayer(hostPlayerId, out Seat seat) || seat != Seat.Host)
+                return MoveOutcome.Fail("403", "host_only", _version);
+
+            if (_status != "waiting")
+                return MoveOutcome.Fail("422", "match_already_started", _version);
+
+            if (_seatPlayers[Seat.Opponent] != null)
+                return MoveOutcome.Fail("422", "opponent_already_seated", _version);
+
+            _seatPlayers[Seat.Opponent] = SimpleMatchAi.PlayerId;
+            MaybeStartSpringUnlocked();
+            _lastEvent = "ai_opponent_seated";
+            BumpVersionUnlocked();
+            // Host opens Spring; no AI turn yet.
+            return MoveOutcome.Success(BuildSnapshotUnlocked(), _lastEvent!);
+        }
+    }
+
     public MoveOutcome TryApplyMove(string? playerId, MoveRequest request)
     {
         lock (_gate)
         {
             if (string.IsNullOrWhiteSpace(playerId))
                 return MoveOutcome.Fail("403", "missing_player", _version);
+
+            if (SimpleMatchAi.IsAiPlayerId(playerId))
+                return MoveOutcome.Fail("403", "ai_moves_are_server_only", _version);
 
             if (!TrySeatForPlayer(playerId, out Seat seat))
                 return MoveOutcome.Fail("403", "spectators_cannot_move", _version);
@@ -173,7 +209,7 @@ public sealed class MatchEngine
                 return MoveOutcome.Fail("403", "not_your_turn", _version);
 
             string actionType = (request.Action.Type ?? "").Trim().ToLowerInvariant();
-            return actionType switch
+            MoveOutcome outcome = actionType switch
             {
                 "place" => ApplyPlaceUnlocked(seat, request.Action),
                 "move" => ApplyMoveUnlocked(seat, request.Action),
@@ -181,6 +217,59 @@ public sealed class MatchEngine
                 "resign" => ApplyResignUnlocked(seat),
                 _ => MoveOutcome.Fail("422", $"unknown_action:{actionType}", _version)
             };
+
+            if (!outcome.Ok)
+                return outcome;
+
+            PlayAiUntilHumanUnlocked();
+            return MoveOutcome.Success(BuildSnapshotUnlocked(), _lastEvent ?? outcome.Event!);
+        }
+    }
+
+    private void PlayAiUntilHumanUnlocked()
+    {
+        const int maxAiSteps = 64;
+        for (int i = 0; i < maxAiSteps; i++)
+        {
+            if (_status is "finished" or "aborted" or "waiting")
+                return;
+
+            if (!SimpleMatchAi.IsAiPlayerId(_seatPlayers[_currentSeat]))
+                return;
+
+            ActionDto? action = SimpleMatchAi.ChooseAction(
+                _phase,
+                _currentSeat,
+                _springDraw[_currentSeat],
+                _hand[_currentSeat],
+                _pieces.Where(p => p.Seat == _currentSeat)
+                    .Select(p => (p.Id, p.Type, p.Coordinate))
+                    .ToList(),
+                IsOccupiedUnlocked,
+                _rng);
+
+            MoveOutcome step;
+            if (action == null)
+            {
+                // No legal Domain action — resign so the match cannot soft-lock.
+                step = ApplyResignUnlocked(_currentSeat);
+            }
+            else
+            {
+                string type = (action.Type ?? "").Trim().ToLowerInvariant();
+                step = type switch
+                {
+                    "place" => ApplyPlaceUnlocked(_currentSeat, action),
+                    "move" => ApplyMoveUnlocked(_currentSeat, action),
+                    _ => MoveOutcome.Fail("422", "ai_bad_action", _version)
+                };
+
+                if (!step.Ok)
+                    step = ApplyResignUnlocked(_currentSeat);
+            }
+
+            if (!step.Ok || _status is "finished" or "aborted")
+                return;
         }
     }
 
@@ -621,14 +710,28 @@ public sealed class MatchEngine
                 {
                     Seat = SeatNames.Opponent,
                     PlayerId = _seatPlayers[Seat.Opponent],
-                    Role = _seatPlayers[Seat.Opponent] == null ? "open" : "player"
+                    Role = OpponentRoleUnlocked()
                 }
             },
             Version = _version,
             WinnerSeat = _winnerSeat.HasValue ? SeatNames.FromSeat(_winnerSeat.Value) : null,
             LastEvent = _lastEvent,
-            TurnNumber = _turnNumber
+            TurnNumber = _turnNumber,
+            CanStartVsComputer = _status == "waiting"
+                && _seatPlayers[Seat.Host] != null
+                && _seatPlayers[Seat.Opponent] == null,
+            OpponentIsAi = SimpleMatchAi.IsAiPlayerId(_seatPlayers[Seat.Opponent])
         };
+    }
+
+    private string OpponentRoleUnlocked()
+    {
+        string? id = _seatPlayers[Seat.Opponent];
+        if (id == null)
+            return "open";
+        if (SimpleMatchAi.IsAiPlayerId(id))
+            return "ai";
+        return "player";
     }
 
     private static Dictionary<string, int> CountTypes(List<PieceType> tiles)
