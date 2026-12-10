@@ -19,6 +19,7 @@ Assets/AssetStoreTools*
 ExportedObj/
 *.csproj
 !tests/**/*.csproj
+!server/**/*.csproj
 *.unityproj
 *.sln
 *.suo
