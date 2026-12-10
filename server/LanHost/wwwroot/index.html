@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Harmonic Journey — LAN</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="brand">Harmonic Journey</div>
+      <div id="meta" class="meta">Connecting…</div>
+    </header>
+
+    <section id="lobby" class="lobby">
+      <p class="lede">Same Wi‑Fi as the host Mac. First phone is Host, second is Opponent.</p>
+      <button id="joinBtn" type="button" class="cta">Join match</button>
+      <p id="lobbyNote" class="note"></p>
+    </section>
+
+    <main id="table" class="table hidden">
+      <div class="hud">
+        <div id="seatBadge" class="seat-badge"></div>
+        <div id="turnLine" class="turn-line"></div>
+        <div id="drawLine" class="draw-line"></div>
+      </div>
+
+      <div class="board-wrap">
+        <svg id="board" viewBox="0 0 760 760" role="img" aria-label="Pai Sho board"></svg>
+      </div>
+
+      <div id="hand" class="hand"></div>
+      <div id="message" class="message" aria-live="polite"></div>
+      <div class="actions">
+        <button id="resignBtn" type="button" class="ghost">Resign</button>
+        <button id="newMatchBtn" type="button" class="ghost">New match (host)</button>
+      </div>
+    </main>
+  </div>
+  <script src="/client.js"></script>
+</body>
+</html>

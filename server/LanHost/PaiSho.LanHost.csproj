@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PaiSho.LanHost</RootNamespace>
+    <AssemblyName>PaiSho.LanHost</AssemblyName>
+  </PropertyGroup>
+
+  <!-- Pure Domain rules from the Unity tree (no UnityEngine). -->
+  <ItemGroup>
+    <Compile Include="..\..\Assets\PaiSho\Runtime\Domain\**\*.cs" Link="Domain\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\Assets\PaiSho\Runtime\Pieces\PieceType.cs" Link="Pieces\PieceType.cs" />
+  </ItemGroup>
+</Project>
