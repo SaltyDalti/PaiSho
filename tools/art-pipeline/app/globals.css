@@ -320,6 +320,105 @@ button.ghost {
   line-height: 1.5;
 }
 
+.meshy-panel {
+  margin-top: 1rem;
+  animation-delay: 0.08s;
+}
+
+.credit-banner {
+  border-left: 3px solid var(--terracotta);
+  padding-left: 0.75rem;
+  background: rgba(158, 74, 56, 0.06);
+  border-radius: 0 10px 10px 0;
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+.subhead {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  margin: 0.85rem 0 0.55rem;
+}
+
+.meshy-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 860px) {
+  .meshy-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.meshy-slots {
+  max-height: 280px;
+}
+
+.gate-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.gate-item {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.9rem;
+  color: var(--ink);
+  margin: 0;
+}
+
+.gate-item input[type="checkbox"] {
+  width: auto;
+  margin-top: 0.2rem;
+  accent-color: var(--dark-garden);
+}
+
+.gate-ok {
+  color: var(--ok) !important;
+}
+
+.gate-warn {
+  color: var(--fail) !important;
+}
+
+.brief-fields {
+  display: grid;
+  gap: 0.55rem 0.85rem;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 860px) {
+  .brief-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.free-retry {
+  margin-bottom: 0.85rem;
+}
+
+.meshy-task,
+.meshy-download {
+  margin-top: 0.85rem;
+  padding: 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.meshy-download a {
+  word-break: break-all;
+}
+
 @keyframes rise {
   from {
     opacity: 0;

@@ -2,7 +2,7 @@
   "name": "paisho-art-pipeline",
   "version": "1.0.0",
   "private": true,
-  "description": "Private Gemini art pipeline for Harmonic Journey / PaiSho Unity asset slots",
+  "description": "Private Gemini + Meshy art pipeline for Harmonic Journey / PaiSho Unity asset slots",
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 4317",
     "build": "next build",
