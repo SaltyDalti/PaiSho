@@ -18,6 +18,7 @@ namespace PaiSho.EditorTools
         private const string PrefabPath = "Assets/Prefabs/Game/GameBoardSetup.prefab";
         private const string BoardBlendPath = "Assets/BlenderFiles/Board/Board.blend";
         private const string BoardGlbPath = "Assets/Models/Board/Board.glb";
+        private const string BoardResourcesGlbPath = "Assets/Resources/Board/Board.glb";
         private const string BoardPrefabPath = "Assets/Prefabs/Board/Board.prefab";
 
         /// <summary>Legacy alias — use Pai Sho &gt; Bake Hand Tray Tile Markers from HandTraySlotMarkerSetup.</summary>
@@ -110,6 +111,9 @@ namespace PaiSho.EditorTools
             // Then the GLB itself. Avoid Board.blend — Unity's blend importer drops textures.
             if (AssetDatabase.LoadAssetAtPath<GameObject>(BoardPrefabPath) != null)
                 return BoardPrefabPath;
+
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(BoardResourcesGlbPath) != null)
+                return BoardResourcesGlbPath;
 
             if (AssetDatabase.LoadAssetAtPath<GameObject>(BoardGlbPath) != null)
                 return BoardGlbPath;
