@@ -6,9 +6,9 @@ using Xunit;
 namespace PaiSho.Rules.Tests
 {
     /// <summary>
-    /// Domain VictoryRules: ortho cycle via HarmonyRules (now wheel types) around Domain center 189.
-    /// Live Unity win path is HarmonyRingDetector over wheel pairs + Mid Port 180 + LoS edges.
-    /// Geometry / center encoding still Domain-only — not live-match proof.
+    /// Domain VictoryRules: ortho-neighbor cycle via HarmonyRules (wheel + clear cardinal LoS)
+    /// around Domain center 189. Live win path is HarmonyRingDetector over Mid Port 180.
+    /// Center encoding still Domain-only — not full live-match proof.
     /// </summary>
     public class VictoryRulesTests
     {

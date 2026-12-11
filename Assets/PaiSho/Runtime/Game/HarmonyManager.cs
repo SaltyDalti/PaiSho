@@ -1,5 +1,6 @@
 using UnityEngine;
 using PaiSho.Board;
+using PaiSho.Domain;
 using PaiSho.Pieces;
 
 namespace PaiSho.Game
@@ -33,42 +34,20 @@ namespace PaiSho.Game
             if (a.Owner != b.Owner)
                 return false;
 
-            if (!a.CanHarmonizeWith(b))
-                return false;
-
             if (!a.CanContributeToHarmony() || !b.CanContributeToHarmony())
                 return false;
 
-            return AreAlignedWithoutBlockers(a.BoardCoordinate, b.BoardCoordinate);
-        }
-
-        private static bool AreAlignedWithoutBlockers(int from, int to)
-        {
-            if (from == to)
-                return false;
-
-            int rowDelta = BoardUtils.GetRow(to) - BoardUtils.GetRow(from);
-            int colDelta = BoardUtils.GetColumn(to) - BoardUtils.GetColumn(from);
-
-            if (rowDelta != 0 && colDelta != 0)
-                return false;
-
-            int rowStep = rowDelta == 0 ? 0 : (rowDelta > 0 ? 1 : -1);
-            int colStep = colDelta == 0 ? 0 : (colDelta > 0 ? 1 : -1);
-            int row = BoardUtils.GetRow(from) + rowStep;
-            int col = BoardUtils.GetColumn(from) + colStep;
-
-            while (row != BoardUtils.GetRow(to) || col != BoardUtils.GetColumn(to))
-            {
-                int coordinate = row * BoardUtils.GridSize + col;
-                if (BoardManager.Instance.GetPieceAt(coordinate) != null)
-                    return false;
-
-                row += rowStep;
-                col += colStep;
-            }
-
-            return true;
+            // Type + clear cardinal LoS: Domain SoT (live stride-19 piece keys).
+            return HarmonyRules.IsHarmonyOnLiveIndices(
+                ToSeat(a.Owner),
+                ToSeat(b.Owner),
+                a.Type,
+                b.Type,
+                a.BoardCoordinate,
+                b.BoardCoordinate,
+                a.IsBlooming(),
+                b.IsBlooming(),
+                IsLiveCellOccupied);
         }
 
         public bool IsDisharmony(Piece a, Piece b)
@@ -88,10 +67,19 @@ namespace PaiSho.Game
             if (a.Owner == b.Owner)
                 return false;
 
-            var profileA = PieceHarmonyProfiles.Get(a.Type);
-            var profileB = PieceHarmonyProfiles.Get(b.Type);
-            return profileA.Disharmonic.Contains(b.Type) || profileB.Disharmonic.Contains(a.Type);
+            return HarmonyRules.IsDisharmony(
+                ToSeat(a.Owner),
+                ToSeat(b.Owner),
+                a.Type,
+                b.Type,
+                a.IsBlooming(),
+                b.IsBlooming());
         }
+
+        private static Seat ToSeat(Player player) => (Seat)(int)player;
+
+        private static bool IsLiveCellOccupied(int liveIndex) =>
+            BoardManager.Instance != null && BoardManager.Instance.GetPieceAt(liveIndex) != null;
 
         private static bool IsFlowerBlockedInGate(Piece piece)
         {

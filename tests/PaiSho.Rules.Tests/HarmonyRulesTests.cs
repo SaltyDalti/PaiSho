@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using PaiSho.Domain;
 using PaiSho.Pieces;
 using Xunit;
@@ -5,8 +6,7 @@ using Xunit;
 namespace PaiSho.Rules.Tests
 {
     /// <summary>
-    /// Locks Domain HarmonyRules type pairs to RULES.md / live wheel + clash lists.
-    /// Geometry for IsHarmony is still Chebyshev-1 (not live clear cardinal LoS).
+    /// Locks Domain HarmonyRules to RULES.md / live: wheel types + clear cardinal LoS.
     /// </summary>
     public class HarmonyRulesTests
     {
@@ -39,7 +39,6 @@ namespace PaiSho.Rules.Tests
         [Fact]
         public void SameFlowerType_DoesNotHarmonize_OnWheel()
         {
-            // Live / RULES.md: Jasmine does not harmonize with Jasmine.
             Assert.False(HarmonyRules.CanHarmonizeTypes(
                 PieceType.Jasmine, PieceType.Jasmine, false, false));
         }
@@ -55,7 +54,6 @@ namespace PaiSho.Rules.Tests
         [Fact]
         public void NonBloomingLotus_HarmonizesWithBasics_ViaWheel()
         {
-            // Live profiles list Lotus on every basic harmonic set (blooming expands further).
             Assert.True(HarmonyRules.CanHarmonizeTypes(
                 PieceType.Lotus, PieceType.Rose, lotusABlooming: false, lotusBBlooming: false));
         }
@@ -87,7 +85,7 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
-        public void IsHarmony_RequiresSameSeatAdjacentWheelPair()
+        public void IsHarmony_RequiresSameSeatClearCardinalWheelPair()
         {
             int a = BoardCoords.ToCoordinate(0, 0);
             int b = BoardCoords.ToCoordinate(1, 0);
@@ -100,21 +98,78 @@ namespace PaiSho.Rules.Tests
 
             Assert.False(HarmonyRules.IsHarmony(
                 Seat.Host, Seat.Host, PieceType.Jasmine, PieceType.Jasmine, a, b, false, false));
+        }
 
-            int far = BoardCoords.ToCoordinate(2, 0);
-            Assert.False(HarmonyRules.IsHarmony(
+        [Fact]
+        public void IsHarmony_AllowsUnlimitedClearCardinal()
+        {
+            int a = BoardCoords.ToCoordinate(0, 0);
+            int far = BoardCoords.ToCoordinate(3, 0);
+
+            Assert.True(HarmonyRules.IsHarmony(
                 Seat.Host, Seat.Host, PieceType.Jasmine, PieceType.Lily, a, far, false, false));
         }
 
         [Fact]
-        public void IsHarmony_AllowsDiagonalAdjacency_ForWheelPair()
+        public void IsHarmony_RejectsDiagonalEvenWhenAdjacent()
         {
-            // Geometry still Domain Chebyshev-1 (incl. diagonal); live uses clear cardinal only.
             int a = BoardCoords.ToCoordinate(0, 0);
             int diag = BoardCoords.ToCoordinate(1, 1);
 
-            Assert.True(HarmonyRules.IsHarmony(
+            Assert.False(HarmonyRules.IsHarmony(
                 Seat.Opponent, Seat.Opponent, PieceType.Jasmine, PieceType.Lily, a, diag, false, false));
+            Assert.False(HarmonyRules.HasClearCardinalLine(
+                new GridPos(0, 0), new GridPos(1, 1), isOccupiedAtGarden: null));
+        }
+
+        [Fact]
+        public void IsHarmony_BlockedByOccupiedCellBetween()
+        {
+            int a = BoardCoords.ToCoordinate(0, 0);
+            int mid = BoardCoords.ToCoordinate(1, 0);
+            int b = BoardCoords.ToCoordinate(2, 0);
+            var occupied = new HashSet<int> { mid };
+
+            Assert.False(HarmonyRules.IsHarmony(
+                Seat.Host, Seat.Host, PieceType.Jasmine, PieceType.Lily, a, b, false, false,
+                c => occupied.Contains(c)));
+
+            Assert.True(HarmonyRules.IsHarmony(
+                Seat.Host, Seat.Host, PieceType.Jasmine, PieceType.Lily, a, b, false, false,
+                c => false));
+        }
+
+        [Fact]
+        public void IsHarmonyOnLiveIndices_UsesStride19MidMapping()
+        {
+            // Live mid neighbors: 180±1 on the mid row.
+            int liveA = BoardCoords.LiveMiddleGateIndex - 1; // 179
+            int liveB = BoardCoords.LiveMiddleGateIndex + 1; // 181
+
+            // Mid occupied between them → blocked.
+            Assert.False(HarmonyRules.IsHarmonyOnLiveIndices(
+                Seat.Host, Seat.Host, PieceType.Jasmine, PieceType.Lily,
+                liveA, liveB, false, false,
+                isOccupiedLive: c => c == BoardCoords.LiveMiddleGateIndex));
+
+            // Clear path when mid empty.
+            Assert.True(HarmonyRules.IsHarmonyOnLiveIndices(
+                Seat.Host, Seat.Host, PieceType.Jasmine, PieceType.Lily,
+                liveA, liveB, false, false,
+                isOccupiedLive: _ => false));
+        }
+
+        [Fact]
+        public void IsHarmonyOnLiveIndices_BlockedWhenMidOccupied()
+        {
+            int liveA = BoardCoords.LiveMiddleGateIndex - 2;
+            int liveB = BoardCoords.LiveMiddleGateIndex + 2;
+            int mid = BoardCoords.LiveMiddleGateIndex;
+
+            Assert.False(HarmonyRules.IsHarmonyOnLiveIndices(
+                Seat.Host, Seat.Host, PieceType.Jasmine, PieceType.Lily,
+                liveA, liveB, false, false,
+                c => c == mid));
         }
 
         [Fact]
@@ -123,7 +178,6 @@ namespace PaiSho.Rules.Tests
             Assert.True(HarmonyRules.IsDisharmony(
                 Seat.Host, Seat.Opponent, PieceType.Jasmine, PieceType.Rose, false, false));
 
-            // Jasmine↔Jade are not clash partners (Jade clashes with Rhododendron/Orchid).
             Assert.False(HarmonyRules.IsDisharmony(
                 Seat.Host, Seat.Opponent, PieceType.Jasmine, PieceType.Jade, false, false));
 
