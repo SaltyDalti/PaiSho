@@ -39,6 +39,8 @@ sysinfo.txt
 *.apk
 *.aab
 *.app
+*.keystore
+*.jks
 
 # macOS
 .DS_Store

@@ -100,7 +100,38 @@ Unity Engine 6 ships its own engine privacy reasons separately. Camera / mic / l
 
 **Store version triad (first candidate):** `bundleVersion` **0.1.34** is shared with the live WebGL portfolio marketing line — do not bump it casually for store-only churn. Store upload integers: Android `versionCode` (`AndroidBundleVersionCode`) **1**; iOS `CFBundleVersion` (`buildNumber.iPhone`) **1**. Increment those integers on each store binary; keep the marketing string aligned with WebGL until a deliberate store-vs-portfolio split is needed.
 
-**Still waits (do not invent):** Play keystore.
+### Play App Signing / upload keystore (Dalton checklist)
+
+Google Play App Signing holds the **app signing key**; you keep a local **upload keystore** and sign AABs with that. Do this once on your machine — agents must **not** invent or commit a keystore, alias password, or keystore password into the repo.
+
+1. **Create the upload keystore** (outside the repo, e.g. `~/Keys/` or a password manager vault folder):
+
+   ```bash
+   keytool -genkeypair -v \
+     -keystore HarmonicJourney-upload.keystore \
+     -alias harmonicjourney \
+     -keyalg RSA -keysize 2048 -validity 10000 \
+     -dname "CN=Dalton Stout, O=Dalton Stout, C=US"
+   ```
+
+   Pick strong keystore + key passwords when prompted. Store both passwords in your password manager (not in git, chat, or Project Settings YAML).
+
+2. **Back up** the `.keystore` file + both passwords offline (encrypted drive / password manager attachment). Losing the upload key blocks Play updates until you complete Google’s upload-key reset process.
+
+3. **Wire Unity Player Settings** (Edit → Project Settings → Player → Android tab → **Publishing Settings**):
+   - Enable **Custom Keystore** → sets `androidUseCustomKeystore: 1` in `ProjectSettings/ProjectSettings.asset`.
+   - **Keystore** path → absolute path to your local file (maps to `AndroidKeystoreName`). Prefer a path **outside** the clone.
+   - **Key** alias → e.g. `harmonicjourney` (maps to `AndroidKeyaliasName`).
+   - Enter keystore + key passwords in the Editor fields only. Unity keeps them in local `UserSettings/` (already gitignored) — never paste them into committed files.
+
+4. **Play Console:** create the app for package `com.daltonstout.HarmonicJourney` if needed, enroll **Play App Signing**, then upload an AAB signed with this upload key.
+
+5. **Secrets stay out of git:**
+   - Repo `.gitignore` excludes `*.keystore` and `*.jks`.
+   - Do **not** commit the keystore, passwords, fake placeholders, or CI secret stubs.
+   - After local wiring, review `git status` / `git diff` before any commit — path strings in `ProjectSettings.asset` are OK if they point at a machine-local file; binary keystores and password values are not.
+
+**Still waits on Dalton (local only):** create + back up the upload keystore, then flip Custom Keystore in the Editor. No agent should manufacture secrets for this step.
 
 ---
 
