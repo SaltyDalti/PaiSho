@@ -85,6 +85,8 @@ Addressables changes bake pipelines, first-load latency, and editor workflows. G
 
 Portrait lock + Android/iOS IL2CPP are set; Android safe-area respectful (`androidRenderOutsideSafeArea: 0`) and non-resizable activity (`androidResizeableActivity: 0`) for phone-first framing.
 
+**Store identity (Apple Individual):** `companyName` **Dalton Stout**; `productName` **Harmonic Journey**; iOS/Android/Standalone `applicationIdentifier` `com.daltonstout.HarmonicJourney`; `appleDeveloperTeamID` `8G35D8Z9KP` (Individual — no LLC). Confirmed from Sarasol Xcode (HJ-120).
+
 **iOS Privacy Manifest (scaffolding):** `Assets/Plugins/iOS/PrivacyInfo.xcprivacy` is the app-owned Apple privacy manifest (iOS plugin only). It declares **no tracking**, empty collected-data types, and only Required Reason APIs used by player-build game code:
 
 | Category | Reason | Game usage |
@@ -94,7 +96,7 @@ Portrait lock + Android/iOS IL2CPP are set; Android safe-area respectful (`andro
 
 Unity Engine 6 ships its own engine privacy reasons separately. Camera / mic / location usage strings stay empty until a feature needs them. Re-audit this file when adding analytics, IDFA, or new file-timestamp / disk-space / boot-time calls.
 
-**Still waits on Dalton (do not invent):** legal `companyName`, reverse-DNS bundle / application IDs (iOS + Android), `appleDeveloperTeamID`, Play keystore, branded icons, store version triad.
+**Still waits (do not invent):** Play keystore, branded icons, store version triad.
 
 ---
 
