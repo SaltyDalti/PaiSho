@@ -58,5 +58,52 @@ namespace PaiSho.Rules.Tests
             Assert.True(SeasonRules.IsInSeasonCanonical(PieceType.Boat, GardenSeason.Summer));
             Assert.False(SeasonRules.IsInSeasonCanonical(PieceType.Jasmine, GardenSeason.Winter));
         }
+
+        [Fact]
+        public void LockPlayerPortfolioCore_BlocksEnables()
+        {
+            MatchRules.UnlockHouseExtrasForDev();
+            try
+            {
+                MatchRules.LockPlayerPortfolioCore();
+
+                Assert.True(MatchRules.IsPlayerPortfolioLocked);
+                Assert.False(MatchRules.HouseExtrasEnabled);
+
+                MatchRules.EnableHouseExtras();
+                Assert.False(MatchRules.HouseExtrasEnabled);
+
+                MatchRules.HouseExtrasEnabled = true;
+                Assert.False(MatchRules.HouseExtrasEnabled);
+            }
+            finally
+            {
+                MatchRules.UnlockHouseExtrasForDev();
+                MatchRules.UsePortfolioCore();
+            }
+        }
+
+        [Fact]
+        public void UnlockHouseExtrasForDev_AllowsEnableAgain()
+        {
+            MatchRules.UnlockHouseExtrasForDev();
+            try
+            {
+                MatchRules.LockPlayerPortfolioCore();
+                MatchRules.EnableHouseExtras();
+                Assert.False(MatchRules.HouseExtrasEnabled);
+
+                MatchRules.UnlockHouseExtrasForDev();
+                Assert.False(MatchRules.IsPlayerPortfolioLocked);
+
+                MatchRules.EnableHouseExtras();
+                Assert.True(MatchRules.HouseExtrasEnabled);
+            }
+            finally
+            {
+                MatchRules.UnlockHouseExtrasForDev();
+                MatchRules.UsePortfolioCore();
+            }
+        }
     }
 }

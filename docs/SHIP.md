@@ -17,7 +17,7 @@ Runtime chain:
 1. Scene loads → `GameBootstrap` auto-creates (`[RuntimeInitializeOnLoadMethod(AfterSceneLoad)]`).
 2. `Awake` ensures all managers, including `TitleMenu` and `GameUI`.
 3. `Start` coroutine: board setup → `TitleMenu.WaitUntilMatchRequested()` → apply `GameSession.AiEnabled` → spring opening prep → first AI turn if needed.
-   - **Portfolio default:** `MatchRules.HouseExtrasEnabled` is false (core place/move/harmony/capture/ring/forfeit). Seasons calendar, momentum, wilt, and echo stay in code but are parked — call `MatchRules.EnableHouseExtras()` or set `GameSession.HouseExtrasEnabled = true` to restore.
+   - **Portfolio default:** `MatchRules.HouseExtrasEnabled` is false (core place/move/harmony/capture/ring/forfeit). Seasons calendar, momentum, wilt, and echo stay in code but are parked. **Player builds** call `MatchRules.LockPlayerPortfolioCore()` so enables are no-ops and Settings has no toggle. Editor/dev may still call `MatchRules.EnableHouseExtras()` or set `GameSession.HouseExtrasEnabled = true` for experiments.
 4. Title is a **HUD overlay** on GamePlay (`TitleMenu`), not a scene load.
 5. New Game / AI / hotseat dismisses the overlay via `GameSession.MarkMatchStarted()`.
 6. Headless / self-play skips the title block when `HeadlessActionExecutor.IsActive`.

@@ -17,13 +17,23 @@ namespace PaiSho.Game
         public static bool ShowTitleOnBoot { get; set; } = true;
 
         /// <summary>
-        /// Portfolio default is false (core rules only). Set true to restore seasons,
-        /// momentum, wilt, and echo — see <see cref="MatchRules"/>.
+        /// Portfolio default is false (core rules only). Editor/dev may set true to restore
+        /// seasons, momentum, wilt, and echo — see <see cref="MatchRules"/>.
+        /// Player builds ignore enables (locked via <see cref="MatchRules.LockPlayerPortfolioCore"/>).
         /// </summary>
         public static bool HouseExtrasEnabled
         {
             get => MatchRules.HouseExtrasEnabled;
-            set => MatchRules.HouseExtrasEnabled = value;
+            set
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                MatchRules.HouseExtrasEnabled = value;
+#else
+                if (value)
+                    Debug.LogWarning("[GameSession] House extras are locked off in player builds.");
+                MatchRules.UsePortfolioCore();
+#endif
+            }
         }
 
         public static float MasterVolume
