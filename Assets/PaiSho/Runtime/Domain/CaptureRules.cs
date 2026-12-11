@@ -7,8 +7,9 @@ namespace PaiSho.Domain
     {
         None = 0,
         SameSeat,
-        NotAdjacent,
-        NotDisharmony,
+        /// <summary>Attacker and target must share a coordinate (landing), not merely adjacency.</summary>
+        NotLanding,
+        NotClash,
         SeasonImmune,
         MissingPiece
     }
@@ -26,10 +27,9 @@ namespace PaiSho.Domain
     }
 
     /// <summary>
-    /// Domain/LanHost capture targeting: orthogonal clash-list adjacency + season immunity.
-    /// Type pairs come from <see cref="HarmonyWheel"/> (same as live). Geometry is still
-    /// adjacent-only — live Unity capture is landing-only (LegalMoveCalculator + CaptureManager).
-    /// Adjacent clash does not capture in RULES.md / the GamePlay scene.
+    /// Landing capture targeting per docs/RULES.md / live LegalMoveCalculator.CanCapture:
+    /// capture only by landing on an enemy clash partner (Orchid may take any capturable tile).
+    /// Adjacent clash does not capture. Season immunity helpers shared with live Piece.
     /// </summary>
     public static class CaptureRules
     {
@@ -52,10 +52,8 @@ namespace PaiSho.Domain
         }
 
         /// <summary>
-        /// Autumn reds resist disharmony. Live <c>Piece.CanBeDisharmonized</c> delegates here;
-        /// landing capture applies it via LegalMoveCalculator.CanCapture.
-        /// This Domain adjacent-capture path (<see cref="EvaluatePair"/>) still does not call it
-        /// (adjacent model ≠ Unity / RULES.md). Parked when house extras are off.
+        /// Autumn reds resist disharmony / clash-capture. Live landing capture applies this
+        /// via LegalMoveCalculator → defender.CanBeDisharmonized(). Parked when extras off.
         /// </summary>
         public static bool CanBeDisharmonized(PieceType type, GardenSeason season)
         {
@@ -73,18 +71,42 @@ namespace PaiSho.Domain
             return true;
         }
 
-        public static bool AreOrthogonallyAdjacent(int coordA, int coordB)
+        /// <summary>
+        /// Type-level landing capture gate (no coordinates). Matches live
+        /// <c>LegalMoveCalculator.CanCapture</c> clash / Orchid / season rules.
+        /// </summary>
+        public static bool CanCaptureTypes(
+            PieceType attackerType,
+            PieceType defenderType,
+            bool attackerLotusBlooming,
+            bool defenderLotusBlooming,
+            GardenSeason season)
         {
-            foreach (int neighbor in BoardCoords.GetOrthogonalNeighbors(coordA))
-            {
-                if (neighbor == coordB)
-                    return true;
-            }
+            if (!CanBeCaptured(defenderType, season))
+                return false;
 
-            return false;
+            // Dragon Orchid may capture any capturable opposing tile it can land on.
+            if (attackerType == PieceType.Orchid)
+                return true;
+
+            if (!CanBeDisharmonized(defenderType, season))
+                return false;
+
+            // Lotus and accents do not clash-capture (RULES.md).
+            if (attackerType == PieceType.Lotus || PieceTraits.IsAccent(attackerType))
+                return false;
+
+            // Blooming flags reserved for future type gates; clash table is authoritative today.
+            _ = attackerLotusBlooming;
+            _ = defenderLotusBlooming;
+
+            return HarmonyWheel.AreClashPartners(attackerType, defenderType);
         }
 
-        public static CaptureDenyReason EvaluatePair(
+        /// <summary>
+        /// Landing capture: same coordinate, opposite seats, <see cref="CanCaptureTypes"/>.
+        /// </summary>
+        public static CaptureDenyReason EvaluateLanding(
             BoardPiece attacker,
             BoardPiece target,
             GardenSeason season)
@@ -92,27 +114,30 @@ namespace PaiSho.Domain
             if (attacker.Seat == target.Seat)
                 return CaptureDenyReason.SameSeat;
 
-            if (!AreOrthogonallyAdjacent(attacker.Coordinate, target.Coordinate))
-                return CaptureDenyReason.NotAdjacent;
+            if (attacker.Coordinate != target.Coordinate)
+                return CaptureDenyReason.NotLanding;
 
-            if (!HarmonyRules.IsDisharmony(
-                    attacker.Seat,
-                    target.Seat,
+            if (!CanCaptureTypes(
                     attacker.Type,
                     target.Type,
                     attacker.LotusBlooming,
-                    target.LotusBlooming))
+                    target.LotusBlooming,
+                    season))
             {
-                return CaptureDenyReason.NotDisharmony;
-            }
+                if (!CanBeCaptured(target.Type, season))
+                    return CaptureDenyReason.SeasonImmune;
 
-            if (!CanBeCaptured(target.Type, season))
-                return CaptureDenyReason.SeasonImmune;
+                return CaptureDenyReason.NotClash;
+            }
 
             return CaptureDenyReason.None;
         }
 
-        public static List<CaptureOpportunity> FindCaptureTargets(
+        /// <summary>
+        /// After a piece lands on an enemy square, find the capturable target sharing that coordinate.
+        /// Does not scan orthogonal neighbors — adjacent clash is not capture.
+        /// </summary>
+        public static List<CaptureOpportunity> FindLandingCaptures(
             BoardPiece attacker,
             IReadOnlyList<BoardPiece> board,
             GardenSeason season)
@@ -121,24 +146,26 @@ namespace PaiSho.Domain
             if (board == null || board.Count == 0)
                 return results;
 
-            var byCoord = new Dictionary<int, BoardPiece>();
             foreach (BoardPiece piece in board)
             {
                 if (piece.IsGhost)
                     continue;
-                byCoord[piece.Coordinate] = piece;
-            }
 
-            foreach (int neighborCoord in BoardCoords.GetOrthogonalNeighbors(attacker.Coordinate))
-            {
-                if (!byCoord.TryGetValue(neighborCoord, out BoardPiece target))
+                if (piece.Coordinate != attacker.Coordinate)
                     continue;
 
-                if (EvaluatePair(attacker, target, season) == CaptureDenyReason.None)
-                    results.Add(new CaptureOpportunity(attacker, target));
+                if (EvaluateLanding(attacker, piece, season) == CaptureDenyReason.None)
+                    results.Add(new CaptureOpportunity(attacker, piece));
             }
 
             return results;
         }
+
+        /// <summary>Alias for <see cref="FindLandingCaptures"/> (landing model; not adjacency).</summary>
+        public static List<CaptureOpportunity> FindCaptureTargets(
+            BoardPiece attacker,
+            IReadOnlyList<BoardPiece> board,
+            GardenSeason season) =>
+            FindLandingCaptures(attacker, board, season);
     }
 }
