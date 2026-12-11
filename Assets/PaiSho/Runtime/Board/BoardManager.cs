@@ -202,9 +202,10 @@ namespace PaiSho.Board
 
 #if UNITY_EDITOR
             EnsureDefaultPiecePrefabs();
-#else
-            EnsureRuntimePiecePrefabs();
 #endif
+            // Player builds always use Resources GLBs. Editor also fills gaps when
+            // Prefabs/Pieces still point at orphan Models/ mesh GUIDs.
+            EnsureRuntimePiecePrefabs();
 
             if (piecePrefabs != null)
             {
@@ -213,14 +214,26 @@ namespace PaiSho.Board
                     if (entry.Prefab == null || prefabLookup.ContainsKey(entry.Type))
                         continue;
 
+                    // Skip hollow Prefabs/Pieces shells whose mesh GUIDs no longer resolve
+                    // (Models/ is gitignored). Prefer Resources/PieceVisuals loaded above.
+                    if (!PieceVisualLoader.HasRenderableGeometry(entry.Prefab))
+                    {
+                        DebugLogger.LogWarning(
+                            $"Skipping {entry.Type} prefab with no mesh data; " +
+                            "will use Resources/PieceVisuals fallback if available.");
+                        continue;
+                    }
+
                     prefabLookup[entry.Type] = entry.Prefab;
                 }
             }
 
+            // Second pass: any types still missing after skipping hollow serialized prefs.
+            EnsureRuntimePiecePrefabs();
+
             DebugLogger.Log($"Piece prefabs loaded: {prefabLookup.Count}");
         }
 
-#if !UNITY_EDITOR
         private void EnsureRuntimePiecePrefabs()
         {
             EnsureRuntimePiecePrefab(PieceType.Jasmine, "Assets/Resources/PieceVisuals/Tile_Jasmine.glb");
@@ -248,7 +261,6 @@ namespace PaiSho.Board
             prefabLookup[type] = visual;
             prefabSourcePaths[type] = resourcesAssetPath;
         }
-#endif
 
 #if UNITY_EDITOR
         private void EnsureDefaultPiecePrefabs()
@@ -298,7 +310,8 @@ namespace PaiSho.Board
                 return;
             }
 
-            if (PieceVisualLoader.TryLoadVisual(prefabPath, out GameObject prefab))
+            if (PieceVisualLoader.TryLoadVisual(prefabPath, out GameObject prefab) &&
+                PieceVisualLoader.HasRenderableGeometry(prefab))
             {
                 prefabLookup[type] = prefab;
                 prefabSourcePaths[type] = prefabPath;
@@ -317,10 +330,11 @@ namespace PaiSho.Board
             string resourcesFallbackPath,
             string blendFallbackPath)
         {
+            // Resources/PieceVisuals is the checked-in SoT; Models/ is gitignored.
             string[] paths =
             {
-                modelFallbackPath,
                 resourcesFallbackPath,
+                modelFallbackPath,
                 blendFallbackPath
             };
 
