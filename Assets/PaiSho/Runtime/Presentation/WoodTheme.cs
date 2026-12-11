@@ -30,12 +30,13 @@ namespace PaiSho
         /// <summary>Ceremonial gate wood blend so ports separate from garden wedges.</summary>
         public const float GatePortContrastBlend = 0.55f;
 
-        // Tile body — glazed ceramic (white garden class) and terracotta (red garden class).
-        // Disc color follows flower garden class, not Host/Opponent seat ownership.
-        // Hex SoT: Domain.GardenDiscColors (holds after WebGL/ASTC when solid path is used).
+        // Tile body — Host white ceramic / Opponent terracotta (seat jerseys).
+        // Board gardens are light / neutral / dark; RULES may still say white/red for those regions.
+        // Flower family (Jasmine vs Rose) is face art + Colorblind Assist — not disc body tint.
+        // Hex SoT: Domain.GardenDiscColors.HexForSeat (holds after WebGL/ASTC when solid path is used).
         public static readonly Color TileWoodBase = Hex("#E8E2D8");
-        public static readonly Color HostCeramic = Hex(GardenDiscColors.WhiteHex);
-        public static readonly Color OpponentTerracotta = Hex(GardenDiscColors.RedHex);
+        public static readonly Color HostCeramic = Hex(GardenDiscColors.HexForSeat(Seat.Host));
+        public static readonly Color OpponentTerracotta = Hex(GardenDiscColors.HexForSeat(Seat.Opponent));
         public static readonly Color WhiteGardenCeramic = HostCeramic;
         public static readonly Color RedGardenTerracotta = OpponentTerracotta;
         public static readonly Color AccentNeutralGlaze = Hex(GardenDiscColors.AccentNeutralHex);
@@ -900,9 +901,10 @@ namespace PaiSho
                 return;
 
             Color color = GetOwnerBodyColor(owner, type);
-            float smoothness = GetGardenBodySmoothness(type);
+            float smoothness = GetOwnerBodySmoothness(owner);
             // Ceramic / terracotta glaze — keep metal near zero so tea-house discs hold after compression.
-            renderer.material = CreateCeramicMaterial(color, smoothness, metallic: 0.02f);
+            float metallic = owner == Player.Host ? 0.02f : 0.04f;
+            renderer.material = CreateCeramicMaterial(color, smoothness, metallic);
         }
 
         public static void ApplyTexturedTileBody(
@@ -918,8 +920,8 @@ namespace PaiSho
 
             // Production Tile_*.glb share one terracotta body albedo. Multiplying a pale
             // _BaseColor onto that map still reads salmon / washed ivory after WebGL
-            // compression. Prefer solid garden-class ceramic until authored class maps land.
-            if (ShouldForceSolidGardenDisc(type, sourceTemplate))
+            // compression. Prefer solid seat ceramic until authored Host/Opponent maps land.
+            if (ShouldForceSolidSeatDisc(owner, sourceTemplate))
             {
                 ApplyCeramicBody(renderer, owner, type);
                 return;
@@ -937,13 +939,13 @@ namespace PaiSho
             if (material.HasProperty("_Smoothness"))
                 material.SetFloat("_Smoothness", smoothness);
             if (material.HasProperty("_Metallic"))
-                material.SetFloat("_Metallic", 0.02f);
+                material.SetFloat("_Metallic", owner == Player.Host ? 0.02f : 0.06f);
 
             renderer.material = material;
         }
 
         /// <summary>
-        /// Solid disc color from Domain garden-class contract (#F4F0EA / #9E4A38 / neutrals).
+        /// Flower-family glaze hex (assist / taxonomy). Disc bodies use <see cref="GetOwnerBodyColor"/>.
         /// </summary>
         public static Color GetGardenDiscColor(PieceType type)
         {
@@ -951,35 +953,40 @@ namespace PaiSho
         }
 
         /// <summary>
-        /// True when body albedo is still the shared terracotta (or unnamed) map that
-        /// cannot hold garden class via tint alone after compression.
+        /// True when body albedo cannot hold Host white / Opponent terracotta via tint alone.
         /// </summary>
-        public static bool ShouldForceSolidGardenDisc(PieceType type, Material bodyTemplate)
+        public static bool ShouldForceSolidSeatDisc(Player owner, Material bodyTemplate)
         {
-            GardenDiscClass gardenClass = GardenDiscColors.ClassFor(type);
             if (bodyTemplate == null)
                 return true;
 
-            return !GardenDiscColors.LooksLikeAuthoredClassAlbedo(bodyTemplate.name, gardenClass);
+            GardenDiscClass seatClass = owner == Player.Host
+                ? GardenDiscClass.White
+                : GardenDiscClass.Red;
+            return !GardenDiscColors.LooksLikeAuthoredClassAlbedo(bodyTemplate.name, seatClass);
+        }
+
+        /// <summary>Legacy name — seat disc solid path.</summary>
+        public static bool ShouldForceSolidGardenDisc(PieceType type, Material bodyTemplate)
+        {
+            // type retained for call-site compatibility; force uses Host as conservative default.
+            _ = type;
+            return ShouldForceSolidSeatDisc(Player.Host, bodyTemplate);
         }
 
         public static Color GetOwnerTextureTint(Player owner, PieceType type, bool distinctTemplates = false)
         {
-            // owner retained for call-site compatibility; disc tint is garden-class based.
-            _ = owner;
             _ = distinctTemplates;
+            Color typeAccent = GetTileBodyColor(type);
 
-            // Authored class maps only: near-identity multiply so albedo carries the class.
-            // Wrong-class / shared terracotta never reaches here when ShouldForceSolidGardenDisc.
-            Color disc = GetGardenDiscColor(type);
-            GardenDiscClass gardenClass = GardenDiscColors.ClassFor(type);
-            if (gardenClass == GardenDiscClass.Red)
-                return Color.Lerp(Color.white, disc, 0.22f);
+            if (owner == Player.Host)
+            {
+                Color stone = Color.Lerp(HostCeramic, Color.white, 0.55f);
+                return Color.Lerp(stone, typeAccent, 0.03f);
+            }
 
-            if (gardenClass == GardenDiscClass.White || gardenClass == GardenDiscClass.SpecialSerene)
-                return Color.Lerp(Color.white, disc, 0.08f);
-
-            return Color.Lerp(Color.white, disc, 0.18f);
+            Color warm = Color.Lerp(OpponentTerracotta, typeAccent, 0.15f);
+            return Color.Lerp(Color.white, warm, 0.45f);
         }
 
         public static void ApplyFlowerColor(Renderer renderer, Color color)
@@ -1058,17 +1065,19 @@ namespace PaiSho
 
         public static Color GetOwnerBodyColor(Player owner, PieceType type)
         {
-            // Disc color matches garden class (white/red/neutral). Seat ownership does not tint the body.
-            _ = owner;
-            return GetGardenDiscColor(type);
+            // Disc body = seat jersey (Host white / Opponent terracotta). Subtle type wood mix only.
+            Color baseBody = owner == Player.Host ? HostCeramic : OpponentTerracotta;
+            Color typeAccent = GetTileBodyColor(type);
+            float typeMix = owner == Player.Host ? 0.04f : 0.1f;
+            return Color.Lerp(baseBody, typeAccent, typeMix);
         }
 
         public static float GetOwnerBodySmoothness(Player owner)
         {
-            // Legacy seat-based API — prefer GetGardenBodySmoothness for new call sites.
             return owner == Player.Host ? 0.84f : 0.68f;
         }
 
+        /// <summary>Legacy flower-class smoothness — prefer <see cref="GetOwnerBodySmoothness"/> for disc bodies.</summary>
         public static float GetGardenBodySmoothness(PieceType type)
         {
             return GardenDiscColors.ClassFor(type) switch
