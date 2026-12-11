@@ -13,11 +13,12 @@ namespace PaiSho.Rules.Tests
             PieceType type,
             int coord,
             bool hasReserve,
-            HashSet<int> occupied = null)
+            HashSet<int> occupied = null,
+            bool specialUnlocked = false)
         {
             occupied ??= new HashSet<int>();
             return PlacementRules.Evaluate(
-                new PlacementIntent(phase, seat, type, coord, hasReserve),
+                new PlacementIntent(phase, seat, type, coord, hasReserve, specialUnlocked),
                 c => occupied.Contains(c));
         }
 
@@ -40,7 +41,6 @@ namespace PaiSho.Rules.Tests
         [Fact]
         public void Spring_AllowsHostLilyOnOwnSideNeutral()
         {
-            // Domain stride-20 host-side point (not in live garden sets → Neutral dual-legal).
             int coord = BoardCoords.ToCoordinate(0, -3);
             var result = Eval(MatchPhase.Spring, Seat.Host, PieceType.Lily, coord, hasReserve: false);
             Assert.True(result.IsAllowed);
@@ -50,7 +50,6 @@ namespace PaiSho.Rules.Tests
         [Fact]
         public void Spring_AllowsHostLilyOnLiveLightGarden()
         {
-            // Live mid=180 SW light-only (GardenRules) — Host own side.
             const int coord = 46;
             Assert.Equal(GardenZone.Light, GardenRules.Classify(coord));
             var result = Eval(MatchPhase.Spring, Seat.Host, PieceType.Lily, coord, hasReserve: false);
@@ -60,7 +59,6 @@ namespace PaiSho.Rules.Tests
         [Fact]
         public void Spring_RejectsHostLilyOnLiveRedOnlyGarden()
         {
-            // Live SE dark-only — Host own side but white flowers forbidden.
             const int coord = 48;
             Assert.Equal(GardenZone.Dark, GardenRules.Classify(coord));
             Assert.True(PlacementRules.IsOnOwnSide(coord, Seat.Host));
@@ -90,7 +88,6 @@ namespace PaiSho.Rules.Tests
         [Fact]
         public void Spring_AllowsHostRoseOnOwnSideWhenDrawn()
         {
-            // Live product draws any basic flower — Rose is legal on Host side Neutral/dark/mixed.
             int coord = BoardCoords.ToCoordinate(0, -3);
             var result = Eval(MatchPhase.Spring, Seat.Host, PieceType.Rose, coord, hasReserve: true);
             Assert.True(result.IsAllowed);
@@ -105,27 +102,150 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
-        public void Play_RequiresReserve()
+        public void Play_BasicFlower_RequiresDesignatedPort()
         {
-            int coord = BoardCoords.ToCoordinate(0, 0);
-            var denied = Eval(MatchPhase.Play, Seat.Host, PieceType.Lily, coord, hasReserve: false);
+            // Lily may enter East or West — not Mid, not a garden cell.
+            Assert.False(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Lily, GardenRules.MiddleGate, true).IsAllowed);
+            Assert.Equal(
+                PlacementDenyReason.WrongPort,
+                Eval(MatchPhase.Play, Seat.Host, PieceType.Lily, GardenRules.MiddleGate, true).Reason);
+
+            Assert.True(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Lily, GardenRules.EastGate, true).IsAllowed);
+            Assert.True(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Lily, GardenRules.WestGate, true).IsAllowed);
+        }
+
+        [Fact]
+        public void Play_Jasmine_HomePort_HostAndOpponent()
+        {
+            Assert.True(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Jasmine, GardenRules.SouthGate, true).IsAllowed);
+            Assert.False(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Jasmine, GardenRules.NorthGate, true).IsAllowed);
+
+            Assert.True(Eval(
+                MatchPhase.Play, Seat.Opponent, PieceType.Jasmine, GardenRules.NorthGate, true).IsAllowed);
+            Assert.False(Eval(
+                MatchPhase.Play, Seat.Opponent, PieceType.Jasmine, GardenRules.SouthGate, true).IsAllowed);
+        }
+
+        [Fact]
+        public void Play_Jade_MidPort_ViaDomainBridge()
+        {
+            // Domain center 189 ↔ live Mid 180.
+            Assert.Equal(
+                GardenRules.MiddleGate,
+                BoardCoords.DomainToLiveIndex(BoardCoords.CenterPortCoordinate));
+
+            Assert.True(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Jade,
+                BoardCoords.CenterPortCoordinate, true).IsAllowed);
+            Assert.True(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Jade, GardenRules.MiddleGate, true).IsAllowed);
+            Assert.False(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Jade, GardenRules.EastGate, true).IsAllowed);
+        }
+
+        [Fact]
+        public void Play_RequiresReserve_OnLegalPort()
+        {
+            int east = GardenRules.EastGate;
+            var denied = Eval(MatchPhase.Play, Seat.Host, PieceType.Lily, east, hasReserve: false);
             Assert.False(denied.IsAllowed);
             Assert.Equal(PlacementDenyReason.PieceNotInReserve, denied.Reason);
 
-            var allowed = Eval(MatchPhase.Play, Seat.Host, PieceType.Lily, coord, hasReserve: true);
+            var allowed = Eval(MatchPhase.Play, Seat.Host, PieceType.Lily, east, hasReserve: true);
             Assert.True(allowed.IsAllowed);
+        }
+
+        [Fact]
+        public void Play_Boat_ColoredGarden_NotPort()
+        {
+            Assert.False(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Boat, GardenRules.MiddleGate, true).IsAllowed);
+            Assert.Equal(
+                PlacementDenyReason.WrongAccentSite,
+                Eval(MatchPhase.Play, Seat.Host, PieceType.Boat, GardenRules.MiddleGate, true).Reason);
+
+            // Live SW light-only.
+            Assert.True(Eval(MatchPhase.Play, Seat.Host, PieceType.Boat, 46, true).IsAllowed);
+        }
+
+        [Fact]
+        public void Play_Wheel_NeutralOnly()
+        {
+            Assert.False(Eval(MatchPhase.Play, Seat.Host, PieceType.Wheel, 46, true).IsAllowed);
+            // Domain-only Neutral point (not in live light/dark sets).
+            int neutral = BoardCoords.ToCoordinate(0, -3);
+            Assert.True(PlacementRules.IsNeutralGarden(neutral));
+            Assert.True(Eval(MatchPhase.Play, Seat.Host, PieceType.Wheel, neutral, true).IsAllowed);
+        }
+
+        [Fact]
+        public void Play_Knotweed_AwayFromPorts()
+        {
+            // Ortho neighbor of Mid Port is too close.
+            int nextToMid = GardenRules.MiddleGate + 1;
+            Assert.False(Eval(MatchPhase.Play, Seat.Host, PieceType.Knotweed, nextToMid, true).IsAllowed);
+
+            int far = BoardCoords.ToCoordinate(0, -5);
+            Assert.True(PlacementRules.IsAwayFromPorts(far));
+            Assert.True(Eval(MatchPhase.Play, Seat.Host, PieceType.Knotweed, far, true).IsAllowed);
+        }
+
+        [Fact]
+        public void Play_Lotus_RequiresHoldReleaseAndOwnSide()
+        {
+            int own = BoardCoords.ToCoordinate(0, -3);
+            Assert.Equal(
+                PlacementDenyReason.HoldNotReleased,
+                Eval(MatchPhase.Play, Seat.Host, PieceType.Lotus, own, true, specialUnlocked: false).Reason);
+
+            Assert.True(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Lotus, own, true, specialUnlocked: true).IsAllowed);
+
+            int opp = BoardCoords.ToCoordinate(0, 5);
+            Assert.Equal(
+                PlacementDenyReason.WrongSide,
+                Eval(MatchPhase.Play, Seat.Host, PieceType.Lotus, opp, true, specialUnlocked: true).Reason);
+
+            Assert.Equal(
+                PlacementDenyReason.WrongPort,
+                Eval(MatchPhase.Play, Seat.Host, PieceType.Lotus, GardenRules.SouthGate, true,
+                    specialUnlocked: true).Reason);
+        }
+
+        [Fact]
+        public void Play_Orchid_RequiresHoldReleaseAndOpponentSide()
+        {
+            int opp = BoardCoords.ToCoordinate(0, 5);
+            Assert.Equal(
+                PlacementDenyReason.HoldNotReleased,
+                Eval(MatchPhase.Play, Seat.Host, PieceType.Orchid, opp, true, specialUnlocked: false).Reason);
+
+            Assert.True(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Orchid, opp, true, specialUnlocked: true).IsAllowed);
+
+            int own = BoardCoords.ToCoordinate(0, -3);
+            Assert.Equal(
+                PlacementDenyReason.WrongSide,
+                Eval(MatchPhase.Play, Seat.Host, PieceType.Orchid, own, true, specialUnlocked: true).Reason);
         }
 
         [Fact]
         public void Rejects_OccupiedAndInvalidPoints()
         {
-            int legal = BoardCoords.ToCoordinate(0, 0);
-            var occupied = new HashSet<int> { legal };
+            int east = GardenRules.EastGate;
+            var occupied = new HashSet<int> { east };
 
-            var onPiece = Eval(MatchPhase.Play, Seat.Host, PieceType.Boat, legal, true, occupied);
+            var onPiece = Eval(MatchPhase.Play, Seat.Host, PieceType.Lily, east, true, occupied);
             Assert.Equal(PlacementDenyReason.Occupied, onPiece.Reason);
 
-            int illegal = BoardCoords.ToCoordinate(9, 4); // outside garden shape
+            // Outside garden Manhattan shape and outside the live 19×19 diamond.
+            int illegal = BoardCoords.ToCoordinate(9, 9);
+            Assert.False(BoardCoords.IsValidPointCoordinate(illegal));
             var bad = Eval(MatchPhase.Play, Seat.Host, PieceType.Boat, illegal, true);
             Assert.Equal(PlacementDenyReason.InvalidCoordinate, bad.Reason);
         }
@@ -139,9 +259,9 @@ namespace PaiSho.Rules.Tests
         }
 
         [Theory]
-        [InlineData(0, -5, Seat.Host, false)]  // host side
-        [InlineData(0, 5, Seat.Host, true)]    // opponent side for host
-        [InlineData(0, 0, Seat.Host, false)]   // center line
+        [InlineData(0, -5, Seat.Host, false)]
+        [InlineData(0, 5, Seat.Host, true)]
+        [InlineData(0, 0, Seat.Host, false)]
         [InlineData(0, 5, Seat.Opponent, false)]
         [InlineData(0, -5, Seat.Opponent, true)]
         public void OpponentSide_UsesEncodedRows(int x, int z, Seat seat, bool expected)

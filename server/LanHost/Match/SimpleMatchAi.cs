@@ -25,6 +25,7 @@ internal static class SimpleMatchAi
         IReadOnlyList<PieceType> hand,
         IReadOnlyList<(string Id, PieceType Type, int Coordinate)> ownPieces,
         Func<int, bool> isOccupied,
+        bool specialTilesUnlocked,
         Random rng)
     {
         if (phase == MatchPhase.Spring)
@@ -59,7 +60,8 @@ internal static class SimpleMatchAi
                     seat,
                     type,
                     coord,
-                    hasReserveAvailable: true);
+                    hasReserveAvailable: true,
+                    specialTilesUnlocked: specialTilesUnlocked);
                 if (!PlacementRules.Evaluate(intent, isOccupied).IsAllowed)
                     continue;
 
