@@ -170,6 +170,8 @@ namespace PaiSho.Game
                 GameInputController.Instance?.SyncSelectionToPhase();
                 HandTrayController.Instance?.Refresh();
             }
+
+            MatchSaveService.Instance?.TrySaveInProgressMatch();
         }
 
         public void RefreshLiveScores()
@@ -197,6 +199,10 @@ namespace PaiSho.Game
         }
 
         public void MarkTurnComplete() => turnComplete = true;
+
+        public bool IsTurnComplete => turnComplete;
+
+        public int PlayTurnsCompleted => playTurnsCompleted;
 
         public int GetTurnNumber() => turnNumber;
 
@@ -269,6 +275,7 @@ namespace PaiSho.Game
         {
             DebugLogger.Log($"Game has ended — Harmony Ring formed by {ringCreator}.");
             GameStateManager.Instance.SetPhase(GamePhase.End);
+            MatchSaveService.Instance?.ClearSnapshot();
             RefreshLiveScores();
             GameEndManager.Instance.ResolveFinalScore($"Harmony Ring ({ringCreator})", ringCreator);
             GameInputController.Instance?.ClearSelection();
@@ -283,10 +290,31 @@ namespace PaiSho.Game
 
             DebugLogger.Log($"{forfeitingPlayer} forfeited the match.");
             GameStateManager.Instance.SetPhase(GamePhase.End);
+            MatchSaveService.Instance?.ClearSnapshot();
             RefreshLiveScores();
             GameEndManager.Instance?.ResolveForfeit(forfeitingPlayer);
             GameInputController.Instance?.ClearSelection();
             LegalMoveHighlighter.Instance?.Clear();
+        }
+
+        public void RestoreState(
+            int currentPlayerIndex,
+            int turnNumber,
+            bool turnComplete,
+            bool pendingBonusMove,
+            int springPlacements,
+            int playTurnsCompleted)
+        {
+            this.currentPlayerIndex = currentPlayerIndex == 1 ? 1 : 0;
+            this.turnNumber = Mathf.Max(1, turnNumber);
+            this.turnComplete = turnComplete;
+            PendingBonusMove = pendingBonusMove;
+            SpringPlacements = Mathf.Max(0, springPlacements);
+            this.playTurnsCompleted = Mathf.Max(0, playTurnsCompleted);
+            cachedHostScore = 0;
+            cachedOpponentScore = 0;
+            cachedHostHarmony = 0;
+            cachedOpponentHarmony = 0;
         }
 
         public int GetLiveScore(Player player)

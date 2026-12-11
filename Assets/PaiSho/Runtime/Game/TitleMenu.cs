@@ -40,7 +40,8 @@ namespace PaiSho.Game
             HudDesignSystem.EnsureDefaultFont();
             GameSession.ApplyAudio();
             BuildUi();
-            SetOpen(GameSession.ShowTitleOnBoot && !GameSession.MatchStarted);
+            bool resumeReady = MatchSaveService.HasValidSnapshotOnDisk();
+            SetOpen(GameSession.ShowTitleOnBoot && !GameSession.MatchStarted && !resumeReady);
         }
 
         private void OnDestroy()
@@ -103,6 +104,8 @@ namespace PaiSho.Game
 
         private void StartMatch(bool aiEnabled)
         {
+            // New match from title invalidates any leftover local snapshot.
+            MatchSaveService.Instance?.ClearSnapshot();
             GameSession.AiEnabled = aiEnabled;
             GameSession.MarkMatchStarted();
             SetOpen(false);

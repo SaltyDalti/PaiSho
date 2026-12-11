@@ -108,6 +108,25 @@ namespace PaiSho.Game
             return true;
         }
 
+        /// <summary>Restore-only load — skips adjacency checks (passenger may be off-board).</summary>
+        public void ForceLoadForRestore(Piece boat, Piece passenger)
+        {
+            if (boat == null || passenger == null)
+                return;
+
+            ClearCargoForBoat(boat);
+            if (passenger.BoardCoordinate >= 0)
+                BoardManager.Instance?.LiftPiece(passenger);
+            else
+                passenger.SetCoordinate(-1);
+
+            cargoByBoat[boat] = passenger;
+            passenger.transform.SetParent(boat.transform, true);
+            SeatCargoOnBoat(boat, passenger);
+            PieceStateAnimator.Ensure(passenger)?.SyncFromPiece(immediate: true);
+            AddCargoBadge(boat);
+        }
+
         public bool CanUnload(Piece boat, int coordinate)
         {
             Piece cargo = GetCargo(boat);

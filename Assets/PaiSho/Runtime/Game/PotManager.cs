@@ -75,6 +75,13 @@ namespace PaiSho.Game
         public void ClearCapturedBy(Player capturer) =>
             capturedTiles.RemoveAll(p => p.CapturedBy == capturer);
 
+        public void RestoreCaptured(Player owner, PieceType type, int coordinate, Player capturedBy)
+        {
+            var info = new CapturedPieceInfo(owner, type, coordinate);
+            info.CapturedBy = capturedBy;
+            capturedTiles.Add(info);
+        }
+
         public bool IsLotusBlooming(Player player)
         {
             Player opponent = player == Player.Host ? Player.Opponent : Player.Host;

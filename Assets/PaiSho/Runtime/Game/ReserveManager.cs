@@ -204,6 +204,39 @@ namespace PaiSho.Game
         public int GetOnHoldCount(Player player) =>
             onHold.TryGetValue(player, out List<PieceType> list) ? list.Count : 0;
 
+        public IReadOnlyList<PieceType> GetReserve(Player player)
+        {
+            return reserve.TryGetValue(player, out List<PieceType> list)
+                ? list
+                : (IReadOnlyList<PieceType>)System.Array.Empty<PieceType>();
+        }
+
+        public void RestoreState(
+            (PieceType[] reserve, PieceType[] hand, PieceType[] onHold, PieceType? springDraw, int playTurns) host,
+            (PieceType[] reserve, PieceType[] hand, PieceType[] onHold, PieceType? springDraw, int playTurns) opponent)
+        {
+            EnsurePlayerEntries();
+            ApplySide(Player.Host, host);
+            ApplySide(Player.Opponent, opponent);
+        }
+
+        private void ApplySide(
+            Player player,
+            (PieceType[] reserve, PieceType[] hand, PieceType[] onHold, PieceType? springDraw, int playTurns) side)
+        {
+            reserve[player] = side.reserve != null
+                ? new List<PieceType>(side.reserve)
+                : new List<PieceType>();
+            hand[player] = side.hand != null
+                ? new List<PieceType>(side.hand)
+                : new List<PieceType>();
+            onHold[player] = side.onHold != null
+                ? new List<PieceType>(side.onHold)
+                : new List<PieceType>();
+            springDraw[player] = side.springDraw;
+            playTurnsByPlayer[player] = Mathf.Max(0, side.playTurns);
+        }
+
         public int GetPlayTurns(Player player) =>
             playTurnsByPlayer.TryGetValue(player, out int turns) ? turns : 0;
 
