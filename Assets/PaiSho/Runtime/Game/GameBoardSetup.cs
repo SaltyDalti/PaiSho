@@ -266,17 +266,13 @@ namespace PaiSho.Game
             if (layout == null)
                 return false;
 
-            // Only bake onto BoardManager-spawned Resources stands. Scene PrefabInstance
-            // stands are destroyed on the WebGL rebuild path; baking onto them during the
-            // deferred-title window produced orphan weird racks (HJ-26).
-            if (BoardManager.Instance == null)
-                return false;
-
+            // Prefer BoardManager stands when bound; otherwise resolve scene PrefabInstance
+            // stands by name so HandTrayController.Awake can recover before Initialize.
             bool baked = false;
 
             if (!IsLiveTrayRoot(hostTrayRoot, HostTrayName))
             {
-                Transform stand = BoardManager.Instance.GetPlayerStandTransform(Player.Host);
+                Transform stand = ResolvePlayerStandRoot(Player.Host);
                 Transform tray = HandTrayLayoutUtility.CreateBakedTray(
                     stand, layout, Player.Host, HostTrayName, bakeSlotMarkers: true);
                 if (tray != null)
@@ -288,7 +284,7 @@ namespace PaiSho.Game
 
             if (!IsLiveTrayRoot(opponentTrayRoot, OpponentTrayName))
             {
-                Transform stand = BoardManager.Instance.GetPlayerStandTransform(Player.Opponent);
+                Transform stand = ResolvePlayerStandRoot(Player.Opponent);
                 Transform tray = HandTrayLayoutUtility.CreateBakedTray(
                     stand, layout, Player.Opponent, OpponentTrayName, bakeSlotMarkers: true);
                 if (tray != null)

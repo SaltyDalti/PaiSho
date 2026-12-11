@@ -60,7 +60,34 @@ namespace PaiSho.EditorTools
                 if (text.Contains("PrefabInstance:") && text.Contains("m_SourcePrefab:"))
                     return true;
 
+                // Hollow shells: MeshFilter GUIDs that no longer resolve (Models/ gitignored).
+                if (PrefabHasOrphanMeshGuids(text))
+                    return true;
+
+                GameObject loaded = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if (loaded == null || !PieceVisualLoader.HasRenderableGeometry(loaded))
+                    return true;
+
                 if (File.GetLastWriteTimeUtc(glbPath) > File.GetLastWriteTimeUtc(prefabPath))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static bool PrefabHasOrphanMeshGuids(string prefabText)
+        {
+            if (string.IsNullOrEmpty(prefabText))
+                return false;
+
+            foreach (System.Text.RegularExpressions.Match match in
+                     System.Text.RegularExpressions.Regex.Matches(
+                         prefabText,
+                         @"m_Mesh:\s*\{fileID:\s*[^,]+,\s*guid:\s*([0-9a-f]{32})"))
+            {
+                string guid = match.Groups[1].Value;
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (string.IsNullOrEmpty(path))
                     return true;
             }
 

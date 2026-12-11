@@ -71,7 +71,7 @@ namespace PaiSho
 
             Object[] assets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
             GameObject best = FindBestGameObject(assets);
-            if (best != null)
+            if (best != null && HasRenderableGeometry(best))
             {
                 visualRoot = best;
                 return true;
@@ -150,7 +150,7 @@ namespace PaiSho
 
             Object[] assets = Resources.LoadAll(resourceKey);
             GameObject best = FindBestGameObject(assets);
-            if (best != null)
+            if (best != null && HasRenderableGeometry(best))
             {
                 visualRoot = best;
                 return true;
@@ -162,25 +162,37 @@ namespace PaiSho
         private static GameObject FindBestGameObject(Object[] assets)
         {
             GameObject best = null;
-            int bestRendererCount = 0;
+            int bestMeshVertexCount = 0;
 
             if (assets == null)
                 return null;
 
             foreach (Object asset in assets)
             {
-                if (asset is not GameObject candidate)
+                if (asset is not GameObject candidate || !HasRenderableGeometry(candidate))
                     continue;
 
-                int rendererCount = candidate.GetComponentsInChildren<Renderer>(true).Length;
-                if (rendererCount > bestRendererCount)
+                int meshVertexCount = 0;
+                foreach (MeshFilter filter in candidate.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (filter != null && filter.sharedMesh != null)
+                        meshVertexCount += filter.sharedMesh.vertexCount;
+                }
+
+                foreach (SkinnedMeshRenderer skinned in candidate.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (skinned != null && skinned.sharedMesh != null)
+                        meshVertexCount += skinned.sharedMesh.vertexCount;
+                }
+
+                if (meshVertexCount > bestMeshVertexCount)
                 {
                     best = candidate;
-                    bestRendererCount = rendererCount;
+                    bestMeshVertexCount = meshVertexCount;
                 }
             }
 
-            return best != null && bestRendererCount > 0 ? best : null;
+            return best;
         }
 
         private static bool TryBuildFromModelAssets(string assetPath, Object[] assets, out GameObject visualRoot)
@@ -275,7 +287,28 @@ namespace PaiSho
 
         public static bool HasRenderableGeometry(GameObject obj)
         {
-            return obj != null && obj.GetComponentsInChildren<Renderer>(true).Length > 0;
+            if (obj == null)
+                return false;
+
+            // Renderer-only shells (orphan mesh GUIDs after Models/ was gitignored) used to
+            // pass this check and spawn invisible tiles with renderers=2 and sharedMesh=null.
+            foreach (MeshFilter filter in obj.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter != null &&
+                    filter.sharedMesh != null &&
+                    filter.sharedMesh.vertexCount >= 3)
+                    return true;
+            }
+
+            foreach (SkinnedMeshRenderer skinned in obj.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (skinned != null &&
+                    skinned.sharedMesh != null &&
+                    skinned.sharedMesh.vertexCount >= 3)
+                    return true;
+            }
+
+            return false;
         }
 
         private static bool IsEphemeralVisual(GameObject go)
