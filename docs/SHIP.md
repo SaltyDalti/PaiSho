@@ -121,6 +121,8 @@ Unity Engine 6 ships its own engine privacy reasons separately. Camera / mic / l
 
 **Store version triad (first candidate):** `bundleVersion` **0.1.34** is shared with the live WebGL portfolio marketing line — do not bump it casually for store-only churn. Store upload integers: Android `versionCode` (`AndroidBundleVersionCode`) **1**; iOS `CFBundleVersion` (`buildNumber.iPhone`) **1**. Increment those integers on each store binary; keep the marketing string aligned with WebGL until a deliberate store-vs-portfolio split is needed.
 
+**Android Target SDK:** `AndroidTargetSdkVersion` is pinned to **35** (Android 15) so Play Console AAB uploads meet the current target-API requirement. Min SDK stays **23** (`AndroidMinSdkVersion`) — do not raise it casually. `0` was the Editor “automatic” default and is not a Play plan.
+
 ### Play App Signing / upload keystore (Dalton checklist)
 
 Google Play App Signing holds the **app signing key**; you keep a local **upload keystore** and sign AABs with that. Do this once on your machine — agents must **not** invent or commit a keystore, alias password, or keystore password into the repo.
