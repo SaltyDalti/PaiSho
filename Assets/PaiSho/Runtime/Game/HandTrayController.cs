@@ -42,6 +42,8 @@ namespace PaiSho.Game
         private int? hoverCoordinate;
         private DragPiecePolish trayDragPolish;
         private float nextTrayRootCheckTime;
+        private int trayRestoreFailStreak;
+        private bool loggedTrayRestoreStall;
 
         public bool IsDragging => activeDrag != null || isSnappingBack;
 
@@ -74,17 +76,52 @@ namespace PaiSho.Game
 
         /// <summary>
         /// Avoid per-frame prefab restore walks when both racks are already live with baked slots.
+        /// Also rate-limit retries while unhealthy — otherwise Update thrashes EnsureHandTrayRoots
+        /// every frame when Slot_* markers never become healthy (post-#93 stand/tray bind).
         /// Force on Refresh / match setup so trays still recover after board reload.
         /// </summary>
         private void EnsureTrayRootsIfNeeded(bool force = false)
         {
             bool hostLive = IsHealthyTrayRoot(hostTray.Root, GameBoardSetup.HostTrayName);
             bool oppLive = IsHealthyTrayRoot(opponentTray.Root, GameBoardSetup.OpponentTrayName);
-            if (!force && hostLive && oppLive && Time.unscaledTime < nextTrayRootCheckTime)
+            if (hostLive && oppLive)
+            {
+                trayRestoreFailStreak = 0;
+                loggedTrayRestoreStall = false;
+                if (!force)
+                    return;
+            }
+
+            if (!force && Time.unscaledTime < nextTrayRootCheckTime)
                 return;
+
+            // After repeated failed restores, back off harder so Play stays usable enough to debug.
+            if (!force && trayRestoreFailStreak >= 4)
+            {
+                nextTrayRootCheckTime = Time.unscaledTime + 5f;
+                if (!loggedTrayRestoreStall)
+                {
+                    loggedTrayRestoreStall = true;
+                    Debug.LogWarning(
+                        "[PaiSho] Hand trays still unhealthy after restore attempts — " +
+                        "slowing retries. Run Pai Sho > Hand Tray > Sync Scene Instance From Prefab in Edit Mode.");
+                }
+            }
 
             EnsureTrayRoots();
             nextTrayRootCheckTime = Time.unscaledTime + 0.75f;
+
+            hostLive = IsHealthyTrayRoot(hostTray.Root, GameBoardSetup.HostTrayName);
+            oppLive = IsHealthyTrayRoot(opponentTray.Root, GameBoardSetup.OpponentTrayName);
+            if (hostLive && oppLive)
+            {
+                trayRestoreFailStreak = 0;
+                loggedTrayRestoreStall = false;
+            }
+            else
+            {
+                trayRestoreFailStreak++;
+            }
         }
 
         private static bool IsHealthyTrayRoot(Transform root, string expectedName)
