@@ -48,16 +48,18 @@ namespace PaiSho
             if (skybox != null)
                 RenderSettings.skybox = skybox;
 
+            // Soft museum daylight — warm tea-house bounce, no purple letterbox haze.
+            // Board stays the hero; atmosphere supports without stealing contrast.
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.52f, 0.48f, 0.55f);
-            RenderSettings.ambientEquatorColor = new Color(0.42f, 0.34f, 0.28f);
-            RenderSettings.ambientGroundColor = new Color(0.14f, 0.10f, 0.08f);
-            RenderSettings.ambientIntensity = 1.2f;
+            RenderSettings.ambientSkyColor = new Color(0.86f, 0.84f, 0.80f);
+            RenderSettings.ambientEquatorColor = new Color(0.64f, 0.56f, 0.46f);
+            RenderSettings.ambientGroundColor = new Color(0.22f, 0.18f, 0.14f);
+            RenderSettings.ambientIntensity = 1.05f;
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogDensity = 0.005f;
-            RenderSettings.fogColor = new Color(0.32f, 0.28f, 0.34f);
+            RenderSettings.fogDensity = 0.0024f;
+            RenderSettings.fogColor = new Color(0.74f, 0.70f, 0.62f);
         }
 
         private static void SetupPostProcessing(Transform parent)
@@ -81,52 +83,53 @@ namespace PaiSho
             volume.profile = profile;
 
             var bloom = profile.Add<Bloom>(true);
-            bloom.intensity.Override(0.22f);
-            bloom.threshold.Override(0.95f);
-            bloom.scatter.Override(0.55f);
+            bloom.intensity.Override(0.12f);
+            bloom.threshold.Override(1.05f);
+            bloom.scatter.Override(0.48f);
 
             var vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(0.28f);
-            vignette.smoothness.Override(0.42f);
+            vignette.intensity.Override(0.12f);
+            vignette.smoothness.Override(0.55f);
 
             var colorAdjust = profile.Add<ColorAdjustments>(true);
-            colorAdjust.postExposure.Override(0.15f);
-            colorAdjust.contrast.Override(10f);
-            colorAdjust.saturation.Override(10f);
+            colorAdjust.postExposure.Override(0.22f);
+            colorAdjust.contrast.Override(6f);
+            colorAdjust.saturation.Override(4f);
         }
 
         private static void SetupLighting(Transform parent, float boardSpan)
         {
+            // Soft museum key + gentle fill. Candles are accent only — board stays hero.
             var sunObject = new GameObject("Sun");
             sunObject.transform.SetParent(parent, false);
-            sunObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            sunObject.transform.rotation = Quaternion.Euler(56f, -26f, 0f);
 
             var sun = sunObject.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.94f, 0.82f);
-            sun.intensity = 1.35f;
+            sun.color = new Color(1f, 0.97f, 0.92f);
+            sun.intensity = 1.05f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.72f;
-            sun.shadowBias = 0.05f;
+            sun.shadowStrength = 0.42f;
+            sun.shadowBias = 0.04f;
 
             var fillObject = new GameObject("FillLight");
             fillObject.transform.SetParent(parent, false);
-            fillObject.transform.rotation = Quaternion.Euler(18f, 128f, 0f);
+            fillObject.transform.rotation = Quaternion.Euler(28f, 138f, 0f);
 
             var fill = fillObject.AddComponent<Light>();
             fill.type = LightType.Directional;
-            fill.color = new Color(0.72f, 0.82f, 1f);
-            fill.intensity = 0.28f;
+            fill.color = new Color(0.88f, 0.92f, 0.98f);
+            fill.intensity = 0.36f;
             fill.shadows = LightShadows.None;
 
             var rimObject = new GameObject("RimLight");
             rimObject.transform.SetParent(parent, false);
-            rimObject.transform.rotation = Quaternion.Euler(12f, 210f, 0f);
+            rimObject.transform.rotation = Quaternion.Euler(14f, 205f, 0f);
 
             var rim = rimObject.AddComponent<Light>();
             rim.type = LightType.Directional;
-            rim.color = new Color(1f, 0.78f, 0.55f);
-            rim.intensity = 0.18f;
+            rim.color = new Color(1f, 0.90f, 0.78f);
+            rim.intensity = 0.12f;
             rim.shadows = LightShadows.None;
 
             CreateCandle(parent, new Vector3(-boardSpan * 0.95f, 0.55f, boardSpan * 0.75f));
@@ -134,13 +137,13 @@ namespace PaiSho
 
             var boardGlow = new GameObject("BoardAccentLight");
             boardGlow.transform.SetParent(parent, false);
-            boardGlow.transform.localPosition = new Vector3(0f, boardSpan * 0.55f, 0f);
+            boardGlow.transform.localPosition = new Vector3(0f, boardSpan * 0.48f, 0f);
 
             var accent = boardGlow.AddComponent<Light>();
             accent.type = LightType.Point;
-            accent.color = new Color(1f, 0.92f, 0.75f);
-            accent.intensity = 0.65f;
-            accent.range = boardSpan * 2.2f;
+            accent.color = new Color(1f, 0.94f, 0.82f);
+            accent.intensity = 0.48f;
+            accent.range = boardSpan * 1.85f;
             accent.shadows = LightShadows.None;
 
             var life = parent.gameObject.AddComponent<SceneLifeAnimator>();
@@ -167,16 +170,17 @@ namespace PaiSho
 
             var light = flame.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = new Color(1f, 0.72f, 0.35f);
-            light.intensity = 0.9f;
-            light.range = 4.5f;
-            light.shadows = LightShadows.Soft;
+            light.color = new Color(1f, 0.78f, 0.48f);
+            light.intensity = 0.32f;
+            light.range = 2.6f;
+            // No candle shadows — mid-phone cost; keep pool light soft under the board.
+            light.shadows = LightShadows.None;
 
             var flicker = flame.AddComponent<CandleLightFlicker>();
-            flicker.minIntensity = 0.55f;
-            flicker.maxIntensity = 1.15f;
-            flicker.flickerSpeed = 0.14f;
-            flicker.flickerAmount = 0.35f;
+            flicker.minIntensity = 0.22f;
+            flicker.maxIntensity = 0.40f;
+            flicker.flickerSpeed = 0.10f;
+            flicker.flickerAmount = 0.18f;
         }
 
         private static void BuildTeaRoom(Transform parent, Transform boardRoot, float roomSize, float boardSpan)
