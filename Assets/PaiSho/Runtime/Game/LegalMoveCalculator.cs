@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PaiSho.Board;
+using PaiSho.Domain;
 using PaiSho.Pieces;
 
 namespace PaiSho.Game
@@ -11,8 +12,6 @@ namespace PaiSho.Game
         private static readonly int[] EastWest = { -1, 1 };
 
         private const int UnlimitedRange = 64;
-        private const int BoatMaxPushDistance = 2;
-        private const int LShapeLegSteps = 2;
 
         /// <summary>
         /// Basic Pai Sho (IPSA): White Flowers may not end in Red (dark) gardens;
@@ -135,38 +134,240 @@ namespace PaiSho.Game
             switch (piece.Type)
             {
                 case PieceType.Jasmine:
-                    AddSlideMoves(piece, GetSpringBonus(piece, 3), GardenLanding.AvoidDark, results);
+                    AddDomainGeometryAndCaptures(
+                        piece, SeasonalBonusFor(piece), GetSpringBonus(piece, 3),
+                        canJump: false, GardenLanding.AvoidDark, results);
                     break;
                 case PieceType.Rose:
-                    AddSlideMoves(piece, 3, GardenLanding.AvoidLight, results);
+                    AddDomainGeometryAndCaptures(
+                        piece, 0, 3, canJump: false, GardenLanding.AvoidLight, results);
                     break;
                 case PieceType.Lily:
-                    AddLShapeMoves(piece, LShapeLegSteps, GardenLanding.AvoidDark, results);
+                    AddDomainGeometry(piece, 0, GardenLanding.AvoidDark, results);
+                    AddLShapeCaptureLandings(piece, GardenLanding.AvoidDark, results);
                     break;
                 case PieceType.Jade:
-                    AddSlideMoves(piece, GetSpringBonus(piece, 5), GardenLanding.AvoidDark, results);
+                    AddDomainGeometryAndCaptures(
+                        piece, SeasonalBonusFor(piece), GetSpringBonus(piece, 5),
+                        canJump: false, GardenLanding.AvoidDark, results);
                     break;
                 case PieceType.Chrysanthemum:
-                    AddLShapeMoves(piece, LShapeLegSteps, GardenLanding.AvoidLight, results);
+                    AddDomainGeometry(piece, 0, GardenLanding.AvoidLight, results);
+                    AddLShapeCaptureLandings(piece, GardenLanding.AvoidLight, results);
                     break;
                 case PieceType.Rhododendron:
-                    AddSlideMoves(piece, 5, GardenLanding.AvoidLight, results);
+                    AddDomainGeometryAndCaptures(
+                        piece, 0, 5, canJump: false, GardenLanding.AvoidLight, results);
                     break;
                 case PieceType.Lotus:
-                    AddSlideMoves(piece, 3, GardenLanding.AnyNonPort, results, canMoveOver: true);
+                    AddDomainGeometryAndCaptures(
+                        piece, 0, 3, canJump: true, GardenLanding.AnyNonPort, results);
                     break;
                 case PieceType.Orchid:
-                    AddSlideMoves(piece, 3, GardenLanding.AnyNonPort, results, canMoveOver: true);
+                    AddDomainGeometryAndCaptures(
+                        piece, 0, 3, canJump: true, GardenLanding.AnyNonPort, results);
                     break;
                 case PieceType.Boat:
-                    AddBoatMoves(piece, results);
+                    AddDomainGeometry(piece, 0, GardenLanding.AnyNonPort, results);
                     break;
                 case PieceType.Wheel:
-                    AddWheelMoves(piece, results);
+                    AddDomainGeometryAndCaptures(
+                        piece, 0, UnlimitedRange, canJump: true, GardenLanding.AnyNonPort, results);
                     break;
             }
 
             return results;
+        }
+
+        /// <summary>
+        /// Empty (and boat-push) landings from Domain <see cref="MovementRules"/> via live indices;
+        /// optional ortho capture pass for slides / jumpers.
+        /// </summary>
+        private static void AddDomainGeometryAndCaptures(
+            Piece piece,
+            int seasonalBonus,
+            int captureRange,
+            bool canJump,
+            GardenLanding landing,
+            List<LegalMove> results)
+        {
+            AddDomainGeometry(piece, seasonalBonus, landing, results);
+            AddOrthoCaptureLandings(piece, captureRange, canJump, landing, results);
+        }
+
+        private static void AddDomainGeometry(Piece piece, int seasonalBonus, GardenLanding landing, List<LegalMove> results)
+        {
+            List<int> liveTargets = MovementRules.GetLegalMovesFromLiveIndex(
+                piece.Type,
+                piece.BoardCoordinate,
+                seasonalBonus,
+                IsLiveCellOccupied);
+
+            foreach (int live in liveTargets)
+            {
+                if (!BoardUtils.IsValidPointCoordinate(live))
+                    continue;
+
+                Piece occupant = BoardManager.Instance.GetPieceAt(live);
+                if (occupant == null)
+                {
+                    TryAddLanding(piece, live, landing, results, null);
+                    continue;
+                }
+
+                // Domain Boat may return the blocker square when a push ≤2 exists.
+                if (piece.Type != PieceType.Boat || occupant.IsImmovable())
+                    continue;
+
+                if (!TryGetCardinalOffset(piece.BoardCoordinate, live, out int offset))
+                    continue;
+
+                int pushTo = FindMaxPushDestination(live, offset, MovementRules.BoatMaxPushDistance);
+                if (pushTo >= 0 && CanLandOn(piece, live, landing))
+                {
+                    AddUnique(results, new LegalMove(
+                        live,
+                        false,
+                        null,
+                        new PushMove(occupant, pushTo)));
+                }
+            }
+        }
+
+        private static void AddOrthoCaptureLandings(
+            Piece piece,
+            int maxSteps,
+            bool canJump,
+            GardenLanding landing,
+            List<LegalMove> results)
+        {
+            foreach (int offset in SlideVectors)
+            {
+                int coordinate = piece.BoardCoordinate;
+                int steps = 0;
+
+                while (steps < maxSteps)
+                {
+                    coordinate += offset;
+                    steps++;
+
+                    if (!BoardUtils.IsValidPointCoordinate(coordinate))
+                        break;
+
+                    Piece occupant = BoardManager.Instance.GetPieceAt(coordinate);
+                    if (occupant == null)
+                    {
+                        // Empty cells already come from Domain geometry.
+                        continue;
+                    }
+
+                    if (occupant.Owner != piece.Owner)
+                    {
+                        if (CanLandOn(piece, coordinate, landing) && CanCapture(piece, occupant))
+                            AddUnique(results, new LegalMove(coordinate, true, occupant));
+
+                        if (!canJump)
+                            break;
+
+                        continue;
+                    }
+
+                    if (canJump)
+                        continue;
+
+                    break;
+                }
+            }
+        }
+
+        private static void AddLShapeCaptureLandings(Piece piece, GardenLanding landing, List<LegalMove> results)
+        {
+            AddLShapeCapturePrimary(piece, NorthSouth, EastWest, landing, results);
+            AddLShapeCapturePrimary(piece, EastWest, NorthSouth, landing, results);
+        }
+
+        private static void AddLShapeCapturePrimary(
+            Piece piece,
+            int[] primaryAxes,
+            int[] secondaryAxes,
+            GardenLanding landing,
+            List<LegalMove> results)
+        {
+            int leg = MovementRules.LShapeLegSteps;
+            foreach (int primaryOffset in primaryAxes)
+            {
+                int coordinate = piece.BoardCoordinate;
+                int moveCount = 0;
+
+                while (moveCount < leg)
+                {
+                    coordinate += primaryOffset;
+                    moveCount++;
+
+                    if (!BoardUtils.IsValidPointCoordinate(coordinate))
+                        break;
+
+                    if (BoardManager.Instance.GetPieceAt(coordinate) != null)
+                        break;
+                }
+
+                if (moveCount < leg || !BoardUtils.IsValidPointCoordinate(coordinate))
+                    continue;
+
+                foreach (int secondaryOffset in secondaryAxes)
+                {
+                    int branchCoordinate = coordinate;
+                    int branchCount = 0;
+
+                    while (BoardUtils.IsValidPointCoordinate(branchCoordinate) && branchCount < leg)
+                    {
+                        branchCoordinate += secondaryOffset;
+                        branchCount++;
+
+                        Piece occupant = BoardManager.Instance.GetPieceAt(branchCoordinate);
+                        if (occupant != null && branchCount < leg)
+                            break;
+
+                        if (branchCount == leg && occupant != null)
+                            TryAddLanding(piece, branchCoordinate, landing, results, occupant);
+                    }
+                }
+            }
+        }
+
+        private static int SeasonalBonusFor(Piece piece)
+        {
+            if (piece.Type == PieceType.Jasmine)
+                return GetSpringBonus(piece, 3) - 3;
+            if (piece.Type == PieceType.Jade)
+                return GetSpringBonus(piece, 5) - 5;
+            return 0;
+        }
+
+        private static bool IsLiveCellOccupied(int liveIndex) =>
+            BoardManager.Instance.GetPieceAt(liveIndex) != null;
+
+        private static bool TryGetCardinalOffset(int from, int to, out int offset)
+        {
+            offset = 0;
+            int rowA = BoardUtils.GetRow(from);
+            int colA = BoardUtils.GetColumn(from);
+            int rowB = BoardUtils.GetRow(to);
+            int colB = BoardUtils.GetColumn(to);
+
+            if (rowA == rowB && colA != colB)
+            {
+                offset = colB > colA ? 1 : -1;
+                return true;
+            }
+
+            if (colA == colB && rowA != rowB)
+            {
+                offset = rowB > rowA ? BoardUtils.GridSize : -BoardUtils.GridSize;
+                return true;
+            }
+
+            return false;
         }
 
         public static List<int> GetLegalPlacements(Player player, PieceType type)
@@ -201,7 +402,7 @@ namespace PaiSho.Game
 
         private static int GetSpringBonus(Piece piece, int baseMax)
         {
-            if (!Domain.MatchRules.HouseExtrasEnabled || SeasonManager.Instance == null)
+            if (!MatchRules.HouseExtrasEnabled || SeasonManager.Instance == null)
                 return baseMax;
 
             if (SeasonManager.Instance.GetCurrentSeason() == Season.Spring &&
@@ -209,80 +410,6 @@ namespace PaiSho.Game
                 return baseMax + 1;
 
             return baseMax;
-        }
-
-        private static void AddBoatMoves(Piece piece, List<LegalMove> results)
-        {
-            foreach (int offset in SlideVectors)
-                AddRayMoves(piece, offset, GardenLanding.AnyNonPort, results, unlimited: true, canJump: false, maxPushDistance: BoatMaxPushDistance);
-        }
-
-        private static void AddWheelMoves(Piece piece, List<LegalMove> results)
-        {
-            foreach (int offset in SlideVectors)
-                AddRayMoves(piece, offset, GardenLanding.AnyNonPort, results, unlimited: true, canJump: true, maxPushDistance: 0);
-        }
-
-        private static void AddRayMoves(
-            Piece piece,
-            int offset,
-            GardenLanding landing,
-            List<LegalMove> results,
-            bool unlimited,
-            bool canJump,
-            int maxPushDistance)
-        {
-            int maxSteps = unlimited ? UnlimitedRange : 0;
-            int coordinate = piece.BoardCoordinate;
-            int steps = 0;
-
-            while (steps < maxSteps)
-            {
-                coordinate += offset;
-                steps++;
-
-                if (!BoardUtils.IsValidPointCoordinate(coordinate))
-                    break;
-
-                Piece occupant = BoardManager.Instance.GetPieceAt(coordinate);
-                if (occupant == null)
-                {
-                    if (CanLandOn(piece, coordinate, landing))
-                        AddUnique(results, new LegalMove(coordinate, false));
-                    continue;
-                }
-
-                if (!canJump && maxPushDistance > 0 && !occupant.IsImmovable())
-                {
-                    int pushTo = FindMaxPushDestination(coordinate, offset, maxPushDistance);
-                    if (pushTo >= 0 && CanLandOn(piece, coordinate, landing))
-                    {
-                        AddUnique(results, new LegalMove(
-                            coordinate,
-                            false,
-                            null,
-                            new PushMove(occupant, pushTo)));
-                    }
-
-                    break;
-                }
-
-                if (occupant.Owner != piece.Owner)
-                {
-                    if (CanLandOn(piece, coordinate, landing) && CanCapture(piece, occupant))
-                        AddUnique(results, new LegalMove(coordinate, true, occupant));
-
-                    if (!canJump)
-                        break;
-
-                    continue;
-                }
-
-                if (canJump)
-                    continue;
-
-                break;
-            }
         }
 
         private static int FindMaxPushDestination(int blockerCoordinate, int offset, int maxPushDistance)
@@ -301,108 +428,6 @@ namespace PaiSho.Game
             }
 
             return best;
-        }
-
-        private static void AddSlideMoves(
-            Piece piece,
-            int maxSteps,
-            GardenLanding landing,
-            List<LegalMove> results,
-            bool canMoveOver = false)
-        {
-            bool moveOver = canMoveOver || piece.CanMoveOver();
-
-            foreach (int offset in SlideVectors)
-            {
-                int coordinate = piece.BoardCoordinate;
-                int steps = 0;
-
-                while (steps < maxSteps)
-                {
-                    coordinate += offset;
-                    steps++;
-
-                    if (!BoardUtils.IsValidPointCoordinate(coordinate))
-                        break;
-
-                    Piece occupant = BoardManager.Instance.GetPieceAt(coordinate);
-                    if (occupant == null)
-                    {
-                        if (CanLandOn(piece, coordinate, landing))
-                            AddUnique(results, new LegalMove(coordinate, false));
-                    }
-                    else if (occupant.Owner != piece.Owner)
-                    {
-                        if (CanLandOn(piece, coordinate, landing) &&
-                            CanCapture(piece, occupant))
-                        {
-                            AddUnique(results, new LegalMove(coordinate, true, occupant));
-                        }
-
-                        if (!moveOver)
-                            break;
-                    }
-                    else if (!moveOver)
-                    {
-                        break;
-                    }
-                }
-            }
-        }
-
-        private static void AddLShapeMoves(Piece piece, int secondarySteps, GardenLanding landing, List<LegalMove> results)
-        {
-            AddLShapePrimary(piece, NorthSouth, EastWest, secondarySteps, landing, results);
-            AddLShapePrimary(piece, EastWest, NorthSouth, secondarySteps, landing, results);
-        }
-
-        private static void AddLShapePrimary(
-            Piece piece,
-            int[] primaryAxes,
-            int[] secondaryAxes,
-            int secondarySteps,
-            GardenLanding landing,
-            List<LegalMove> results)
-        {
-            foreach (int primaryOffset in primaryAxes)
-            {
-                int coordinate = piece.BoardCoordinate;
-                int moveCount = 0;
-
-                while (moveCount < 2)
-                {
-                    coordinate += primaryOffset;
-                    moveCount++;
-
-                    if (!BoardUtils.IsValidPointCoordinate(coordinate))
-                        break;
-
-                    if (BoardManager.Instance.GetPieceAt(coordinate) != null)
-                        break;
-                }
-
-                if (moveCount < 2 || !BoardUtils.IsValidPointCoordinate(coordinate))
-                    continue;
-
-                foreach (int secondaryOffset in secondaryAxes)
-                {
-                    int branchCoordinate = coordinate;
-                    int branchCount = 0;
-
-                    while (BoardUtils.IsValidPointCoordinate(branchCoordinate) && branchCount < secondarySteps)
-                    {
-                        branchCoordinate += secondaryOffset;
-                        branchCount++;
-
-                        Piece occupant = BoardManager.Instance.GetPieceAt(branchCoordinate);
-                        if (occupant != null && branchCount < secondarySteps)
-                            break;
-
-                        if (branchCount == secondarySteps)
-                            TryAddLanding(piece, branchCoordinate, landing, results, occupant);
-                    }
-                }
-            }
         }
 
         private static void TryAddLanding(
@@ -547,12 +572,13 @@ namespace PaiSho.Game
             int[] secondaryAxes,
             List<int> path)
         {
+            int leg = MovementRules.LShapeLegSteps;
             foreach (int primaryOffset in primaryAxes)
             {
                 int coordinate = from;
                 int moveCount = 0;
 
-                while (moveCount < LShapeLegSteps)
+                while (moveCount < leg)
                 {
                     coordinate += primaryOffset;
                     moveCount++;
@@ -564,7 +590,7 @@ namespace PaiSho.Game
                         break;
                 }
 
-                if (moveCount < LShapeLegSteps || !BoardUtils.IsValidPointCoordinate(coordinate))
+                if (moveCount < leg || !BoardUtils.IsValidPointCoordinate(coordinate))
                     continue;
 
                 foreach (int secondaryOffset in secondaryAxes)
@@ -573,18 +599,18 @@ namespace PaiSho.Game
                     int branchCoordinate = coordinate;
                     int branchCount = 0;
 
-                    while (BoardUtils.IsValidPointCoordinate(branchCoordinate) && branchCount < LShapeLegSteps)
+                    while (BoardUtils.IsValidPointCoordinate(branchCoordinate) && branchCount < leg)
                     {
                         branchCoordinate += secondaryOffset;
                         branchCount++;
 
                         Piece occupant = BoardManager.Instance.GetPieceAt(branchCoordinate);
-                        if (occupant != null && branchCount < LShapeLegSteps)
+                        if (occupant != null && branchCount < leg)
                             break;
 
                         candidate.Add(branchCoordinate);
 
-                        if (branchCount == LShapeLegSteps && branchCoordinate == landing)
+                        if (branchCount == leg && branchCoordinate == landing)
                         {
                             path.Clear();
                             path.AddRange(candidate);
