@@ -9,7 +9,8 @@ namespace PaiSho
     {
         // Dock + context pill + safe padding; keep host garden/tray clear of the chrome stack.
         // Public so keyboard Home/C reframe cannot drift from boot framing.
-        public const float HudBottomReserve = 0.24f;
+        // 0.28 clears portrait dock+context above the host rack (Phase A U1).
+        public const float HudBottomReserve = 0.28f;
         public const float BoundsPadding = 1.22f;
 
         public static bool TryBuildGameplayBounds(BoardLayout layout, out Bounds bounds)

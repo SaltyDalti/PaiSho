@@ -26,26 +26,26 @@ namespace PaiSho.Game
         {
             if (GameManager.Instance != null && GameManager.Instance.PendingBonusMove)
             {
-                GameplayFeedback.Show("Extra Move is active — move another tile.");
+                GameplayFeedback.ShowError("Extra Move is active — move another tile.");
                 return false;
             }
 
             if (!ReserveManager.Instance.HasAvailableToPlace(player, type))
             {
-                GameplayFeedback.Show("You don't have that tile in hand or reserve.");
+                GameplayFeedback.ShowError("You don't have that tile in hand or reserve.");
                 return false;
             }
 
             Piece occupant = BoardManager.Instance.GetPieceAt(coordinate);
             if (occupant != null)
             {
-                GameplayFeedback.Show("That space is already occupied.");
+                GameplayFeedback.ShowError("That space is already occupied.");
                 return false;
             }
 
             if (!PlacementValidator.Instance.CanPlace(player, type, coordinate))
             {
-                GameplayFeedback.Show(
+                GameplayFeedback.ShowError(
                     PlacementValidator.Instance.ExplainPlacementFailure(player, type, coordinate));
                 return false;
             }
@@ -124,13 +124,13 @@ namespace PaiSho.Game
 
             if (!MovementManager.Instance.CanMoveTile(piece))
             {
-                GameplayFeedback.Show($"You've already moved this turn — spend momentum to move again.");
+                GameplayFeedback.ShowError("You've already moved this turn — spend momentum to move again.");
                 return false;
             }
 
             if (!PlacementValidator.Instance.TryGetLegalMove(piece, coordinate, out LegalMove legalMove))
             {
-                GameplayFeedback.Show(PlacementValidator.Instance.ExplainMoveFailure(piece, coordinate));
+                GameplayFeedback.ShowError(PlacementValidator.Instance.ExplainMoveFailure(piece, coordinate));
                 return false;
             }
 
@@ -238,13 +238,13 @@ namespace PaiSho.Game
 
             if (GameManager.Instance != null && GameManager.Instance.PendingBonusMove)
             {
-                GameplayFeedback.Show("Extra Move is active — move another tile.");
+                GameplayFeedback.ShowError("Extra Move is active — move another tile.");
                 return false;
             }
 
             if (!MovementManager.Instance.CanMoveTile(wheel))
             {
-                GameplayFeedback.Show("You've already acted this turn — spend momentum to rotate again.");
+                GameplayFeedback.ShowError("You've already acted this turn — spend momentum to rotate again.");
                 return false;
             }
 
@@ -323,7 +323,7 @@ namespace PaiSho.Game
 
             if (GameManager.Instance != null && GameManager.Instance.PendingBonusMove)
             {
-                GameplayFeedback.Show("Extra Move is active — move another tile.");
+                GameplayFeedback.ShowError("Extra Move is active — move another tile.");
                 return false;
             }
 
@@ -347,7 +347,7 @@ namespace PaiSho.Game
 
             if (GameManager.Instance != null && GameManager.Instance.PendingBonusMove)
             {
-                GameplayFeedback.Show("Extra Move is active — move another tile.");
+                GameplayFeedback.ShowError("Extra Move is active — move another tile.");
                 return false;
             }
 

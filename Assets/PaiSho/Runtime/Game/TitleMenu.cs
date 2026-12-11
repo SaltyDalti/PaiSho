@@ -15,12 +15,15 @@ namespace PaiSho.Game
         public static TitleMenu Instance { get; private set; }
 
         private CanvasGroup rootGroup;
+        private RectTransform safeArea;
         private RectTransform settingsPanel;
         private Slider volumeSlider;
         private TextMeshProUGUI muteLabel;
         private TextMeshProUGUI colorblindLabel;
         private TextMeshProUGUI reduceMotionLabel;
         private TextMeshProUGUI largerHudLabel;
+        private int lastSafeAreaScreenWidth = -1;
+        private int lastSafeAreaScreenHeight = -1;
 
         public bool IsOpen => rootGroup != null && rootGroup.blocksRaycasts;
 
@@ -44,6 +47,15 @@ namespace PaiSho.Game
         {
             if (Instance == this)
                 Instance = null;
+        }
+
+        private void LateUpdate()
+        {
+            if (safeArea == null)
+                return;
+
+            if (Screen.width != lastSafeAreaScreenWidth || Screen.height != lastSafeAreaScreenHeight)
+                RefreshSafeArea();
         }
 
         public static IEnumerator WaitUntilMatchRequested()
@@ -113,26 +125,30 @@ namespace PaiSho.Game
             var root = HudBuilder.Stretch(canvas.transform, "TitleRoot");
             rootGroup = root.gameObject.AddComponent<CanvasGroup>();
 
+            // Full-bleed dim still covers the board; interactive chrome sits inside safe area.
             var dim = HudBuilder.CreateRect(
                 root, "Dim", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            HudBuilder.AddSlicedImage(dim, HudDesignSystem.WhiteSprite, new Color(0.06f, 0.05f, 0.04f, 0.72f), raycast: true);
+            HudBuilder.AddSlicedImage(dim, HudDesignSystem.WhiteSprite, new Color(0.05f, 0.04f, 0.03f, 0.88f), raycast: true);
+
+            safeArea = HudBuilder.Stretch(root, "SafeArea");
+            RefreshSafeArea();
 
             var panel = HudBuilder.CreateRect(
-                root,
+                safeArea,
                 "TitlePanel",
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
                 Vector2.zero,
-                new Vector2(420f, 440f));
+                new Vector2(420f, 460f));
             HudBuilder.AddSlicedImage(panel, HudDesignSystem.PanelSprite, Color.white, raycast: true);
 
-            AddCenteredLabel(panel, "Title", "Pai Sho", 42f, FontStyles.Bold,
-                HudDesignSystem.TextPrimary, new Vector2(0f, 0.78f), new Vector2(1f, 0.95f));
-            AddCenteredLabel(panel, "Subtitle", "A garden of harmony", 18f, FontStyles.Normal,
-                HudDesignSystem.TextSecondary, new Vector2(0f, 0.68f), new Vector2(1f, 0.78f));
+            AddCenteredLabel(panel, "Title", "Harmonic Journey", 34f, FontStyles.Bold,
+                HudDesignSystem.TextPrimary, new Vector2(0f, 0.80f), new Vector2(1f, 0.96f));
+            AddCenteredLabel(panel, "Subtitle", "a Pai Sho garden", 16f, FontStyles.Normal,
+                HudDesignSystem.TextSecondary, new Vector2(0f, 0.70f), new Vector2(1f, 0.80f));
 
-            float y = 0.52f;
+            float y = 0.54f;
             PlaceMenuButton(panel, "New Game vs Computer", ref y, () => StartMatch(true));
             PlaceMenuButton(panel, "New Game Hotseat", ref y, () => StartMatch(false));
             PlaceMenuButton(panel, "Settings", ref y, ToggleSettings);
@@ -145,8 +161,15 @@ namespace PaiSho.Game
             });
 #endif
 
-            BuildSettingsPanel(root);
+            BuildSettingsPanel(safeArea);
             RefreshSettingsLabels();
+        }
+
+        private void RefreshSafeArea()
+        {
+            HudBuilder.ApplySafeArea(safeArea);
+            lastSafeAreaScreenWidth = Screen.width;
+            lastSafeAreaScreenHeight = Screen.height;
         }
 
         private static void AddCenteredLabel(
@@ -183,14 +206,16 @@ namespace PaiSho.Game
 
         private void BuildSettingsPanel(RectTransform root)
         {
+            // Cap height so short safe areas (notched phones) keep Close reachable.
+            float settingsHeight = Mathf.Clamp(Screen.safeArea.height * 0.72f, 420f, 520f);
             settingsPanel = HudBuilder.CreateRect(
                 root,
                 "SettingsPanel",
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -20f),
-                new Vector2(380f, 520f));
+                new Vector2(0f, -12f),
+                new Vector2(380f, settingsHeight));
             HudBuilder.AddSlicedImage(settingsPanel, HudDesignSystem.PanelSprite, Color.white, raycast: true);
             settingsPanel.gameObject.SetActive(false);
 
@@ -257,10 +282,14 @@ namespace PaiSho.Game
             var handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
             handle.transform.SetParent(handleArea.transform, false);
             var handleRt = handle.GetComponent<RectTransform>();
-            handleRt.sizeDelta = new Vector2(16f, 16f);
-            handle.GetComponent<Image>().color = HudDesignSystem.TextPrimary;
+            // Visual knob stays compact; hit target meets TouchMin for fingers.
+            float handleHit = HudDesignSystem.TouchMin;
+            handleRt.sizeDelta = new Vector2(handleHit, handleHit);
+            var handleImage = handle.GetComponent<Image>();
+            handleImage.color = HudDesignSystem.TextPrimary;
+            handleImage.raycastTarget = true;
             volumeSlider.handleRect = handleRt;
-            volumeSlider.targetGraphic = handle.GetComponent<Image>();
+            volumeSlider.targetGraphic = handleImage;
             volumeSlider.direction = Slider.Direction.LeftToRight;
 
             AddCenteredLabel(settingsPanel, "AccessibilityHeading", "Accessibility", 16f, FontStyles.Bold,

@@ -42,6 +42,25 @@ namespace PaiSho.UI
             return rt;
         }
 
+        /// <summary>
+        /// Anchors a HUD root to <see cref="Screen.safeArea"/> plus
+        /// <see cref="HudDesignSystem.Safe"/> breathing room (notches / home indicator).
+        /// </summary>
+        public static void ApplySafeArea(RectTransform safeArea)
+        {
+            if (safeArea == null)
+                return;
+
+            Rect area = Screen.safeArea;
+            float width = Mathf.Max(1f, Screen.width);
+            float height = Mathf.Max(1f, Screen.height);
+
+            safeArea.anchorMin = new Vector2(area.x / width, area.y / height);
+            safeArea.anchorMax = new Vector2((area.x + area.width) / width, (area.y + area.height) / height);
+            safeArea.offsetMin = new Vector2(HudDesignSystem.Safe, HudDesignSystem.Safe);
+            safeArea.offsetMax = new Vector2(-HudDesignSystem.Safe, -HudDesignSystem.Safe);
+        }
+
         public static RectTransform CreateRect(
             Transform parent,
             string name,

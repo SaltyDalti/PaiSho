@@ -221,7 +221,7 @@ namespace PaiSho.Game
             }
 
             if (!resolved)
-                GameplayFeedback.Show("Release on a highlighted space.");
+                GameplayFeedback.ShowError("Release on a highlighted space.");
 
             PieceFeedbackManager.Instance?.PlayClick();
             StartSnapBack(piece, originWorldPosition);

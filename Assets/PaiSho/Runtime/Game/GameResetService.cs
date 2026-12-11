@@ -1,5 +1,7 @@
+using UnityEngine;
 using PaiSho.Board;
 using PaiSho.Pieces;
+using PaiSho;
 
 namespace PaiSho.Game
 {
@@ -39,14 +41,33 @@ namespace PaiSho.Game
             GameplayVisualizer.Instance?.Refresh();
             GameManager.Instance.RefreshLiveScores();
             HandTrayController.Instance?.Refresh();
+            ReframeAndFaceCurrentSeat();
 
             if (AiController.Instance != null)
                 AiController.Instance.SetAiEnabled(GameSession.AiEnabled);
 
             DebugLogger.Log("--- New match ---");
-            DebugLogger.Log("Pai Sho ready. Spring: random flower draws - place on your side.");
+            DebugLogger.Log("Harmonic Journey ready. Spring: random flower draws - place on your side.");
             if (!HeadlessActionExecutor.IsActive)
                 AiController.Instance?.TryPlayTurn();
+        }
+
+        private static void ReframeAndFaceCurrentSeat()
+        {
+            var camera = Camera.main;
+            var layout = Object.FindAnyObjectByType<BoardLayout>();
+            if (camera == null || layout == null)
+                return;
+
+            var controller = camera.GetComponent<BoardCameraController>();
+            if (controller == null)
+                return;
+
+            GameplayCameraFraming.ApplyTo(controller, camera, layout);
+            Player seat = GameManager.Instance != null
+                ? GameManager.Instance.GetCurrentPlayer()
+                : Player.Host;
+            controller.FacePlayerSeat(seat, animate: false);
         }
     }
 }
