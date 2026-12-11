@@ -7,6 +7,7 @@ alwaysApply: false
 # Testing
 
 - Domain: `dotnet test tests/PaiSho.Rules.Tests`
-- CI runs the same command on PRs.
+- CI runs the same command on PRs — Domain-only; **not** live-match proof (see `AGENTS.md` Verification, `docs/DESIGN.md` Trade-offs, PR #60 BoardCoords bridge).
+- Gameplay/visual PRs: mandatory Editor Hotseat + vs-Computer smoke on desktop Unity. No cloud Unity CI yet.
 - Do not claim Unity playmode verification unless an editor run was actually performed.
 - Prefer small scenario fixtures (coords + piece types + expected legal moves / outcomes).

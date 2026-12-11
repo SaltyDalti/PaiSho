@@ -71,12 +71,19 @@ Addressables changes bake pipelines, first-load latency, and editor workflows. G
 ## Pre-ship checklist (light)
 
 - [ ] Play Title → New Game (AI) → spring opening → Play → ring or forfeit → Play Again (core rules; no seasons/momentum HUD)
+- [ ] Same path Hotseat (mandatory Editor smoke for gameplay/visual PRs; see CI honesty below)
 - [ ] Confirm self-play digests show Host/Opponent winners (not Incomplete) after rings
 - [ ] Audio mute / volume from title Settings
 - [ ] Mobile touch: drag place, drag move, End Turn (Echo chooser only when house extras on)
 - [ ] Build Readiness validator (`Pai Sho → Build Readiness` if present)
 - [ ] `.gitignore` excludes `Logs/`, Library, local digests
 - [ ] Optional: sync Desktop working tree → T5 backup when structure is stable
+
+---
+
+## CI honesty (Domain ≠ live match)
+
+`.github/workflows/rules-tests.yml` only runs `dotnet test tests/PaiSho.Rules.Tests`. That is Domain coverage, not a live Harmonic Journey match. Domain and play still disagree on several predicates (Trade-offs in `docs/DESIGN.md`); the live↔domain integer bridge is `BoardCoords.DomainToLiveIndex` / `LiveIndexToDomain` (PR #60). Green CI does not replace Editor Hotseat + vs-Computer smoke for gameplay or visual PRs. Do not invent cloud Unity CI overnight — see `AGENTS.md` Verification.
 
 ---
 
