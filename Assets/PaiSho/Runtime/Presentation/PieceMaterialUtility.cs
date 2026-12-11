@@ -128,6 +128,9 @@ namespace PaiSho
                 else
                     WoodTheme.ApplyTileBodyColor(renderer, bodyColor, smoothness);
             }
+
+            // Colorblind Assist: non-hue garden-class rim/badge on top of ceramic/terracotta.
+            WoodTheme.ApplyGardenClassAssistOverlay(root, type);
         }
 
         private static Material FindTileBodyTemplate(GameObject root)

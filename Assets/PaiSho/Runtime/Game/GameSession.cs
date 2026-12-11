@@ -1,4 +1,5 @@
 using UnityEngine;
+using PaiSho;
 using PaiSho.Domain;
 
 namespace PaiSho.Game
@@ -60,7 +61,10 @@ namespace PaiSho.Game
             }
         }
 
-        /// <summary>Accessibility: swaps move/capture/momentum markers to distinct shapes, not just color.</summary>
+        /// <summary>
+        /// Accessibility: distinct marker silhouettes plus non-hue garden-class disc stamps
+        /// (rim / hash / badge) so red vs white gardens do not rely on hue alone.
+        /// </summary>
         public static bool ColorblindAssist
         {
             get => PlayerPrefs.GetInt(ColorblindKey, 0) == 1;
@@ -68,6 +72,7 @@ namespace PaiSho.Game
             {
                 PlayerPrefs.SetInt(ColorblindKey, value ? 1 : 0);
                 PlayerPrefs.Save();
+                WoodTheme.RefreshAllGardenClassAssistOverlays();
             }
         }
 

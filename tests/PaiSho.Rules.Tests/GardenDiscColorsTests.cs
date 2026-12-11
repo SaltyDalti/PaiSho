@@ -51,5 +51,34 @@ namespace PaiSho.Rules.Tests
         {
             Assert.Equal(expected, GardenDiscColors.LooksLikeAuthoredClassAlbedo(materialName, gardenClass));
         }
+
+        [Theory]
+        [InlineData(PieceType.Jasmine, GardenClassAssistMark.OpenRing)]
+        [InlineData(PieceType.Lily, GardenClassAssistMark.OpenRing)]
+        [InlineData(PieceType.Jade, GardenClassAssistMark.OpenRing)]
+        [InlineData(PieceType.Lotus, GardenClassAssistMark.OpenRing)]
+        [InlineData(PieceType.Rose, GardenClassAssistMark.HashBars)]
+        [InlineData(PieceType.Chrysanthemum, GardenClassAssistMark.HashBars)]
+        [InlineData(PieceType.Rhododendron, GardenClassAssistMark.HashBars)]
+        [InlineData(PieceType.Boat, GardenClassAssistMark.SquareBadge)]
+        [InlineData(PieceType.Rock, GardenClassAssistMark.SquareBadge)]
+        [InlineData(PieceType.Wheel, GardenClassAssistMark.SquareBadge)]
+        [InlineData(PieceType.Knotweed, GardenClassAssistMark.SquareBadge)]
+        [InlineData(PieceType.Orchid, GardenClassAssistMark.DiamondBadge)]
+        public void AssistMarkFor_IsNonHueClassStamp(PieceType type, GardenClassAssistMark expected)
+        {
+            Assert.Equal(expected, GardenDiscColors.AssistMarkFor(type));
+            Assert.Equal(expected, GardenDiscColors.AssistMarkFor(GardenDiscColors.ClassFor(type)));
+        }
+
+        [Fact]
+        public void AssistMarkFor_RedAndWhite_DifferWithoutHue()
+        {
+            Assert.NotEqual(
+                GardenDiscColors.AssistMarkFor(GardenDiscClass.White),
+                GardenDiscColors.AssistMarkFor(GardenDiscClass.Red));
+            Assert.Equal(GardenClassAssistMark.OpenRing, GardenDiscColors.AssistMarkFor(GardenDiscClass.White));
+            Assert.Equal(GardenClassAssistMark.HashBars, GardenDiscColors.AssistMarkFor(GardenDiscClass.Red));
+        }
     }
 }
