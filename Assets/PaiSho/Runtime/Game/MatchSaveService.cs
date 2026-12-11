@@ -156,8 +156,9 @@ namespace PaiSho.Game
 
         public bool TryApplySnapshot(LocalMatchSnapshot snapshot)
         {
+            string error = "null snapshot";
             if (snapshot == null ||
-                !LocalMatchSnapshotCodec.TryValidate(snapshot, out string error))
+                !LocalMatchSnapshotCodec.TryValidate(snapshot, out error))
             {
                 Debug.LogWarning($"[MatchSave] Resume rejected ({error}).");
                 ClearSnapshot();
