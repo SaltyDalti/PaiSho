@@ -156,6 +156,29 @@ Google Play App Signing holds the **app signing key**; you keep a local **upload
 
 **Still waits on Dalton (local only):** create + back up the upload keystore, then flip Custom Keystore in the Editor. No agent should manufacture secrets for this step.
 
+### Store listing placeholders (draft only)
+
+Foundation-pass-3 P1 draft for Connect / Play fields. **Not** a live submission. Publisher remains **Dalton Stout** (Apple Individual / Personal Team — no LLC invented). Tone: tea-house garden strategy; calm; ceremonial capture only (never gambling language around pots); no Avatar / Nickelodeon / Paramount IP claims — “Pai Sho” appears only as a careful mechanic line for a garden board game.
+
+| Field | Draft | Limit note |
+|---|---|---|
+| **App name** | Harmonic Journey | Matches `productName` / title brand |
+| **Subtitle** (optional) | A Pai Sho garden strategy | ≤30 chars (25 used) — App Store subtitle style |
+| **Play short description** | Calm garden strategy. Place tiles, seek harmony, close the ring. | ≤80 chars (64 used) |
+| **App Store promotional text** | Sit at a quiet tea-house garden. Place tiles with care, form harmonies, and close the ring — a thoughtful two-player strategy on one device. | ≤170 chars (140 used); editable without a new binary |
+| **Keywords seed** (App Store) | `strategy,board,garden,tiles,harmony,tea-house,calm,puzzle,hotseat,pai sho` | ≤100 chars total (73 used); comma-separated; refine at first Connect draft |
+
+**Full description seed (one paragraph):**
+
+> Harmonic Journey is a calm tea-house garden strategy for one device. Place flower tiles, seek harmony across the board, and close the ring — or forfeit with grace. Play hotseat with a friend or against the computer. Capture is ceremonial, not a wager. This is an original garden board experience; it does not claim affiliation with any television or film property.
+
+**Explicit non-goals (still out of ship-critical path):**
+
+- No screenshot / preview marketing blitz for this draft
+- No inventing an LLC or publisher entity beyond **Dalton Stout** (Individual)
+- LAN host and public WebGL portfolio are **not** the App Store / Play binary — store listing copy targets the native Unity player only
+- Full marketing rewrite stays deferred until Phase C packaging actually opens Connect / Play internal tracks
+
 ---
 
 ## CI honesty (Domain ≠ live match)
