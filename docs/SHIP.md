@@ -98,7 +98,9 @@ Unity Engine 6 ships its own engine privacy reasons separately. Camera / mic / l
 
 **App icons (placeholders):** `Assets/PaiSho/Art/Icons/` — cream/coral ceramic 1024 master + Android adaptive BG/FG, wired into iOS/Android `PlayerSettings` (and default icon). See that folder’s `README.md` for Dalton’s one-time Editor confirm after import. tvOS slots left empty on purpose.
 
-**Still waits (do not invent):** Play keystore, store version triad.
+**Store version triad (first candidate):** `bundleVersion` **0.1.34** is shared with the live WebGL portfolio marketing line — do not bump it casually for store-only churn. Store upload integers: Android `versionCode` (`AndroidBundleVersionCode`) **1**; iOS `CFBundleVersion` (`buildNumber.iPhone`) **1**. Increment those integers on each store binary; keep the marketing string aligned with WebGL until a deliberate store-vs-portfolio split is needed.
+
+**Still waits (do not invent):** Play keystore.
 
 ---
 
