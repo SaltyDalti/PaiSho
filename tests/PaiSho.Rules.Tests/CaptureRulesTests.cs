@@ -6,6 +6,10 @@ using Xunit;
 
 namespace PaiSho.Rules.Tests
 {
+    /// <summary>
+    /// Locks Domain adjacent-disharmony capture (also used by LanHost MatchEngine).
+    /// Live Unity capture is landing-only — see CaptureManager / LegalMoveCalculator.
+    /// </summary>
     public class CaptureRulesTests
     {
         private static BoardPiece P(Seat seat, PieceType type, int x, int z, bool blooming = false) =>

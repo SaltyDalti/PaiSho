@@ -5,7 +5,10 @@ namespace PaiSho.Domain
 {
     /// <summary>
     /// Pure board coordinate math. No Unity dependencies.
-    /// Encoding stride is intentionally 20 (not 19) for historical alignment.
+    /// Domain / match-API encoding uses stride 20 (center = 189).
+    /// Live Unity piece keys use stride-19 linear indices (mid port = 180).
+    /// Convert with <see cref="DomainToLiveIndex"/> / <see cref="LiveIndexToDomain"/> —
+    /// never mix encodings inside one predicate.
     /// </summary>
     public static class BoardCoords
     {
@@ -17,7 +20,11 @@ namespace PaiSho.Domain
         public const int GardenMax = 9;
         public const int MaxManhattanFromCenter = 12;
 
+        /// <summary>Domain stride-20 encoding of garden (0,0). Not a live BoardUtils point index.</summary>
         public static readonly int CenterPortCoordinate = ToCoordinate(0, 0);
+
+        /// <summary>Live BoardUtils.MiddleGate / mid port on the painted 19×19 index grid.</summary>
+        public static readonly int LiveMiddleGateIndex = ToLiveIndex(0, 0);
 
         public static readonly int[] OrthoDirections =
         {
@@ -58,6 +65,29 @@ namespace PaiSho.Domain
             int x = (coordinate % CoordStride) - 9;
             int z = (coordinate / CoordStride) - 9;
             return new GridPos(x, z);
+        }
+
+        /// <summary>Live Unity board index: row-major on a 19-wide grid (mid = 180).</summary>
+        public static int ToLiveIndex(int x, int z) =>
+            (z + 9) * BoardWidth + (x + 9);
+
+        public static GridPos FromLiveIndex(int liveIndex)
+        {
+            int x = (liveIndex % BoardWidth) - 9;
+            int z = (liveIndex / BoardWidth) - 9;
+            return new GridPos(x, z);
+        }
+
+        public static int DomainToLiveIndex(int domainCoord)
+        {
+            GridPos g = FromCoordinate(domainCoord);
+            return ToLiveIndex(g.X, g.Z);
+        }
+
+        public static int LiveIndexToDomain(int liveIndex)
+        {
+            GridPos g = FromLiveIndex(liveIndex);
+            return ToCoordinate(g.X, g.Z);
         }
 
         public static List<int> GetNeighbors(int coord)

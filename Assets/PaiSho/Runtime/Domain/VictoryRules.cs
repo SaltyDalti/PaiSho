@@ -3,8 +3,9 @@ using System.Collections.Generic;
 namespace PaiSho.Domain
 {
     /// <summary>
-    /// Harmonic-ring victory: a continuous orthogonally-linked harmony cycle
-    /// that includes every orthogonal neighbor of the center port.
+    /// Domain harmonic-ring victory: ortho cycle via HarmonyRules (same-type Chebyshev
+    /// adjacency) that covers every ortho neighbor of Domain center (189).
+    /// Live Unity uses HarmonyRingDetector + HarmonyManager over Mid Port 180.
     /// </summary>
     public static class VictoryRules
     {

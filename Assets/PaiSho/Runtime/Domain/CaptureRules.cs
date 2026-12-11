@@ -26,8 +26,9 @@ namespace PaiSho.Domain
     }
 
     /// <summary>
-    /// Deterministic capture targeting: orthogonal disharmony adjacency + season immunity.
-    /// Side effects (pot, destroy) stay in Unity managers.
+    /// Domain/LanHost capture targeting: orthogonal disharmony adjacency + season immunity.
+    /// Live Unity capture is landing-only (LegalMoveCalculator.CanCapture + CaptureManager).
+    /// Adjacent clash does not capture in RULES.md / the GamePlay scene.
     /// </summary>
     public static class CaptureRules
     {
@@ -47,8 +48,9 @@ namespace PaiSho.Domain
         }
 
         /// <summary>
-        /// Autumn host-side flowers resist disharmony effects (see Piece.CanBeDisharmonized).
-        /// Not currently applied by CaptureManager; exposed for shared rules/tests.
+        /// Autumn reds resist disharmony (see Piece.CanBeDisharmonized). Live landing capture
+        /// applies this via LegalMoveCalculator.CanCapture → defender.CanBeDisharmonized().
+        /// This Domain adjacent-capture path (<see cref="EvaluatePair"/>) does not call it.
         /// Parked when house extras are off.
         /// </summary>
         public static bool CanBeDisharmonized(PieceType type, GardenSeason season)

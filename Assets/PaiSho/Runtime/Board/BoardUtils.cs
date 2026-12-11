@@ -11,7 +11,11 @@ namespace PaiSho.Board
         public const int NumPoints = GridSize * GridSize;
         public const int ReserveSize = 54;
 
-        /// <summary>Stride-20 board encoding shared with Domain tests.</summary>
+        /// <summary>
+        /// Domain/API (x,z) → stride-20 encoding (center = 189). Piece keys, gates, and
+        /// gardens on this board use GridSize-19 indices (MiddleGate = 180). Convert with
+        /// <see cref="BoardCoords.DomainToLiveIndex"/> / <see cref="BoardCoords.LiveIndexToDomain"/>.
+        /// </summary>
         public static int ToCoordinate(int x, int z) => BoardCoords.ToCoordinate(x, z);
 
         public static GridPos FromCoordinate(int coordinate) => BoardCoords.FromCoordinate(coordinate);

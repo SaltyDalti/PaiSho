@@ -5,6 +5,10 @@ using Xunit;
 
 namespace PaiSho.Rules.Tests
 {
+    /// <summary>
+    /// Locks Domain VictoryRules (same-type ortho ring around Domain center 189).
+    /// Live Unity win path is HarmonyRingDetector over wheel pairs + Mid Port 180.
+    /// </summary>
     public class VictoryRulesTests
     {
         private static BoardPiece Flower(Seat seat, PieceType type, int x, int z, bool ghost = false) =>
