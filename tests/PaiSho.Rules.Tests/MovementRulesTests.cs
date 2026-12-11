@@ -159,6 +159,42 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
+        public void GetLegalMovesFromLiveIndex_MatchesDomainRoundTrip()
+        {
+            // Live mid-row east of MiddleGate 180: empty board Jasmine reaches +3.
+            int liveStart = BoardCoords.LiveMiddleGateIndex; // 180
+            // Occupy a Domain-translated cell so jump/block semantics stay consistent.
+            var occupiedLive = new HashSet<int>();
+
+            List<int> liveMoves = MovementRules.GetLegalMovesFromLiveIndex(
+                PieceType.Jasmine, liveStart, seasonalBonus: 0, occupiedLive.Contains);
+
+            Assert.Contains(liveStart + 1, liveMoves);
+            Assert.Contains(liveStart + 3, liveMoves);
+            Assert.DoesNotContain(liveStart + 4, liveMoves);
+
+            // Same geometry via Domain encoding.
+            int domainStart = BoardCoords.LiveIndexToDomain(liveStart);
+            List<int> domainMoves = MovementRules.GetLegalMoves(
+                PieceType.Jasmine, domainStart, 0, _ => false);
+            foreach (int domain in domainMoves)
+                Assert.Contains(BoardCoords.DomainToLiveIndex(domain), liveMoves);
+        }
+
+        [Fact]
+        public void GetLegalMovesFromLiveIndex_LilyUsesTwoThenTwo()
+        {
+            int liveStart = BoardCoords.ToLiveIndex(0, 0); // same garden origin as Domain (0,0) → live 180
+            Assert.Equal(BoardCoords.LiveMiddleGateIndex, liveStart);
+
+            List<int> liveMoves = MovementRules.GetLegalMovesFromLiveIndex(
+                PieceType.Lily, liveStart, 0, _ => false);
+
+            Assert.Contains(BoardCoords.ToLiveIndex(2, 2), liveMoves);
+            Assert.DoesNotContain(BoardCoords.ToLiveIndex(2, 1), liveMoves);
+        }
+
+        [Fact]
         public void GetLegalMoves_NullOccupancy_Throws()
         {
             Assert.Throws<System.ArgumentNullException>(() =>

@@ -84,6 +84,32 @@ namespace PaiSho.Domain
             return legalMoves;
         }
 
+        /// <summary>
+        /// Live BoardUtils piece-key entry point: converts stride-19 ↔ Domain stride-20,
+        /// runs <see cref="GetLegalMoves"/>, converts targets back. Occupancy is live indices.
+        /// </summary>
+        public static List<int> GetLegalMovesFromLiveIndex(
+            PieceType type,
+            int liveIndex,
+            int seasonalBonus,
+            Func<int, bool> isOccupiedLive)
+        {
+            if (isOccupiedLive == null)
+                throw new ArgumentNullException(nameof(isOccupiedLive));
+
+            int domainStart = BoardCoords.LiveIndexToDomain(liveIndex);
+            List<int> domainMoves = GetLegalMoves(
+                type,
+                domainStart,
+                seasonalBonus,
+                domainCoord => isOccupiedLive(BoardCoords.DomainToLiveIndex(domainCoord)));
+
+            var liveMoves = new List<int>(domainMoves.Count);
+            foreach (int domainCoord in domainMoves)
+                liveMoves.Add(BoardCoords.DomainToLiveIndex(domainCoord));
+            return liveMoves;
+        }
+
         public static List<int> GetStraightLineMoves(
             int start,
             int range,
