@@ -307,6 +307,7 @@ namespace PaiSho.Game
             volumeSlider.targetGraphic = handleImage;
             volumeSlider.direction = Slider.Direction.LeftToRight;
 
+            // Intentionally no HouseExtras / seasons toggle — player builds lock portfolio core (P0-11).
             AddCenteredLabel(settingsPanel, "AccessibilityHeading", "Accessibility", 16f, FontStyles.Bold,
                 HudDesignSystem.TextPrimary, new Vector2(0f, y - 0.045f), new Vector2(1f, y));
             y -= 0.045f + gap;

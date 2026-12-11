@@ -23,9 +23,15 @@ namespace PaiSho.Game
 
         private void Awake()
         {
-            // Portfolio default: core rules only. Flip MatchRules.EnableHouseExtras()
-            // (or GameSession.HouseExtrasEnabled = true) to restore seasons/momentum/wilt/echo.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // Dev/editor: portfolio core by default; EnableHouseExtras / GameSession still work for experiments.
             MatchRules.UsePortfolioCore();
+#else
+            // Ship hardening (P0-11): player builds cannot turn house extras back on.
+            MatchRules.LockPlayerPortfolioCore();
+#endif
+            if (MatchRules.HouseExtrasEnabled)
+                Debug.LogError("[MatchRules] House extras must stay off at boot (portfolio core).");
 
             EnsureManager<GameStateManager>();
             EnsureManager<GameManager>();
