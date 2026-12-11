@@ -59,7 +59,8 @@ namespace PaiSho.Game
                 return;
 
             // Keep tips short so they don't fight tray drag / illegal banners (Phase A U3).
-            GameplayFeedback.Show("Tip: tap a glowing spot on your side to place your Spring flower.", 3.2f);
+            string openingLabel = Domain.MatchRules.HouseExtrasEnabled ? "Spring" : "opening";
+            GameplayFeedback.Show($"Tip: tap a glowing spot on your side to place your {openingLabel} flower.", 3.2f);
         }
 
         private void NotifyPlayPhaseStarted(Player player)

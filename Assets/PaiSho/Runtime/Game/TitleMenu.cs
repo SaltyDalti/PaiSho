@@ -125,10 +125,10 @@ namespace PaiSho.Game
             var root = HudBuilder.Stretch(canvas.transform, "TitleRoot");
             rootGroup = root.gameObject.AddComponent<CanvasGroup>();
 
-            // Full-bleed dim still covers the board; interactive chrome sits inside safe area.
+            // Full-bleed warm sumi dim owns the first viewport; interactive chrome sits in safe area.
             var dim = HudBuilder.CreateRect(
                 root, "Dim", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            HudBuilder.AddSlicedImage(dim, HudDesignSystem.WhiteSprite, new Color(0.05f, 0.04f, 0.03f, 0.88f), raycast: true);
+            HudBuilder.AddSlicedImage(dim, HudDesignSystem.WhiteSprite, HudDesignSystem.Scrim, raycast: true);
 
             safeArea = HudBuilder.Stretch(root, "SafeArea");
             RefreshSafeArea();
@@ -140,15 +140,30 @@ namespace PaiSho.Game
                 new Vector2(0.5f, 0.5f),
                 new Vector2(0.5f, 0.5f),
                 Vector2.zero,
-                new Vector2(420f, 460f));
+                new Vector2(440f, 480f));
             HudBuilder.AddSlicedImage(panel, HudDesignSystem.PanelSprite, Color.white, raycast: true);
 
-            AddCenteredLabel(panel, "Title", "Harmonic Journey", 34f, FontStyles.Bold,
-                HudDesignSystem.TextPrimary, new Vector2(0f, 0.80f), new Vector2(1f, 0.96f));
-            AddCenteredLabel(panel, "Subtitle", "a Pai Sho garden", 16f, FontStyles.Normal,
-                HudDesignSystem.TextSecondary, new Vector2(0f, 0.70f), new Vector2(1f, 0.80f));
+            // Soft brand plate behind the wordmark — cream lockup, board still felt under the dim.
+            var brandPlate = HudBuilder.CreateRect(
+                panel,
+                "BrandPlate",
+                new Vector2(0.06f, 0.72f),
+                new Vector2(0.94f, 0.97f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            HudBuilder.AddSlicedImage(
+                brandPlate,
+                HudDesignSystem.PillSprite,
+                new Color(1f, 0.97f, 0.93f, 0.55f),
+                raycast: false);
 
-            float y = 0.54f;
+            AddCenteredLabel(panel, "Title", "Harmonic Journey", 36f, FontStyles.Bold,
+                HudDesignSystem.TextPrimary, new Vector2(0f, 0.82f), new Vector2(1f, 0.96f));
+            AddCenteredLabel(panel, "Subtitle", "a Pai Sho garden", 15f, FontStyles.Normal,
+                HudDesignSystem.TextSecondary, new Vector2(0f, 0.72f), new Vector2(1f, 0.82f));
+
+            float y = 0.56f;
             PlaceMenuButton(panel, "New Game vs Computer", ref y, () => StartMatch(true));
             PlaceMenuButton(panel, "New Game Hotseat", ref y, () => StartMatch(false));
             PlaceMenuButton(panel, "Settings", ref y, ToggleSettings);
@@ -261,7 +276,7 @@ namespace PaiSho.Game
             bgRt.anchorMax = new Vector2(1f, 0.65f);
             bgRt.offsetMin = Vector2.zero;
             bgRt.offsetMax = Vector2.zero;
-            bg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.18f);
+            bg.GetComponent<Image>().color = new Color(0.45f, 0.36f, 0.28f, 0.18f);
 
             var fillArea = new GameObject("Fill Area", typeof(RectTransform));
             fillArea.transform.SetParent(sliderGo.transform, false);
@@ -273,7 +288,7 @@ namespace PaiSho.Game
             var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fill.transform.SetParent(fillArea.transform, false);
             StretchFull(fill.GetComponent<RectTransform>());
-            fill.GetComponent<Image>().color = HudDesignSystem.AccentStrong;
+            fill.GetComponent<Image>().color = HudDesignSystem.Accent;
             volumeSlider.fillRect = fill.GetComponent<RectTransform>();
 
             var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
@@ -286,7 +301,7 @@ namespace PaiSho.Game
             float handleHit = HudDesignSystem.TouchMin;
             handleRt.sizeDelta = new Vector2(handleHit, handleHit);
             var handleImage = handle.GetComponent<Image>();
-            handleImage.color = HudDesignSystem.TextPrimary;
+            handleImage.color = HudDesignSystem.AccentStrong;
             handleImage.raycastTarget = true;
             volumeSlider.handleRect = handleRt;
             volumeSlider.targetGraphic = handleImage;
