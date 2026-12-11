@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using PaiSho.Board;
 using PaiSho.Pieces;
 
 namespace PaiSho.Game
@@ -112,5 +113,43 @@ namespace PaiSho.Game
         public bool HasMoved(Piece piece) => movedThisTurn.Contains(piece);
 
         public bool ExceededMoveLimit() => movedThisTurn.Count >= MaxMovesPerTurn;
+
+        public List<int> GetMovedCoordinatesThisTurn()
+        {
+            var coords = new List<int>(movedThisTurn.Count);
+            foreach (Piece piece in movedThisTurn)
+            {
+                if (piece != null && piece.BoardCoordinate >= 0)
+                    coords.Add(piece.BoardCoordinate);
+            }
+
+            return coords;
+        }
+
+        public void RestoreTurnState(int[] movedCoords, bool hostPlaced, bool opponentPlaced)
+        {
+            StartTurn();
+
+            if (hostPlaced)
+                placedThisTurn[Player.Host] = true;
+            if (opponentPlaced)
+                placedThisTurn[Player.Opponent] = true;
+
+            if (movedCoords == null || BoardManager.Instance == null)
+                return;
+
+            foreach (int coord in movedCoords)
+            {
+                Piece piece = BoardManager.Instance.GetPieceAt(coord);
+                if (piece == null)
+                    continue;
+
+                movedThisTurn.Add(piece);
+                if (!movedCountByPlayer.ContainsKey(piece.Owner))
+                    movedCountByPlayer[piece.Owner] = 0;
+                movedCountByPlayer[piece.Owner]++;
+                piece.HasMovedThisTurn = true;
+            }
+        }
     }
 }

@@ -13,6 +13,8 @@ namespace PaiSho.Game
             if (BoardManager.Instance == null || GameManager.Instance == null)
                 return;
 
+            MatchSaveService.Instance?.ClearSnapshot();
+
             PieceFeedbackManager.Instance?.CancelAll();
             GameInputController.Instance?.ClearSelection();
             LegalMoveHighlighter.Instance?.Clear();

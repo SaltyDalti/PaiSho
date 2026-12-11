@@ -63,6 +63,16 @@ namespace PaiSho.Game
 
         public void ClearSeasonJustRotated() => SeasonJustRotated = false;
 
+        public int SeasonTurnCounter => turnCounter;
+
+        public void RestoreState(int seasonIndex, int seasonTurnCounter)
+        {
+            int clamped = Mathf.Clamp(seasonIndex, 0, 3);
+            currentSeason = (Season)clamped;
+            turnCounter = Mathf.Max(0, seasonTurnCounter);
+            SeasonJustRotated = false;
+        }
+
         /// <summary>Short player-facing hint for the season-change banner.</summary>
         public string DescribeSeasonHint(Season season)
         {

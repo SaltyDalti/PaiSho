@@ -63,6 +63,7 @@ namespace PaiSho.Game
             EnsureManager<GameCoach>();
             EnsureManager<HandTrayController>();
             EnsureManager<BoardPieceDragController>();
+            EnsureManager<MatchSaveService>();
             EnsureManager<TitleMenu>();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             EnsureManager<BoardPointTuner>();
@@ -77,11 +78,20 @@ namespace PaiSho.Game
             // Reserves must exist before board init refreshes trays / HUD.
             ReserveManager.Instance.InitializeDefaultReserves();
 
+            bool resumePending = MatchSaveService.HasValidSnapshotOnDisk();
+            if (resumePending)
+            {
+                // Skip title gate — background kill / pause resume into the same turn.
+                GameSession.MarkMatchStarted();
+                TitleMenu.Instance?.DismissForMatch();
+            }
+
 #if UNITY_WEBGL && !UNITY_EDITOR
             // HJ-25/HJ-32/HJ-37: defer Board.glb + stands + piece GLB Instantiates until New
             // Game so Safari callMain is not Instantiating gardens/tiles. SampleTile meshes
             // are bake-stripped; still stagger frames between heavy steps.
-            yield return TitleMenu.WaitUntilMatchRequested();
+            if (!resumePending)
+                yield return TitleMenu.WaitUntilMatchRequested();
             yield return null;
             yield return null;
             if (BoardManager.Instance != null)
@@ -103,7 +113,8 @@ namespace PaiSho.Game
             FrameCameraOnBoard();
             GameManager.Instance.RefreshLiveScores();
 
-            yield return TitleMenu.WaitUntilMatchRequested();
+            if (!resumePending)
+                yield return TitleMenu.WaitUntilMatchRequested();
 #endif
 
             if (AiController.Instance != null)
@@ -111,20 +122,32 @@ namespace PaiSho.Game
 
             AiStudyLibrary.EnsureLoaded();
 
-            ReserveManager.Instance.PrepareSpringTurn(GameManager.Instance.GetCurrentPlayer());
-            MovementManager.Instance.StartTurn();
-            GameLogManager.Instance?.ClearEntries();
-            AiPlanMemory.Clear();
-            HandTrayController.Instance?.Refresh();
-            GameInputController.Instance?.SyncSelectionToPhase();
-            FrameCameraOnBoard();
-            GameManager.Instance.RefreshLiveScores();
-            DebugLogger.Log("--- New match ---");
-            DebugLogger.Log(
-                GameSession.AiEnabled
-                    ? "Harmonic Journey ready. Spring: random flower draws - place on your side. Opponent is AI."
-                    : "Harmonic Journey ready. Hotseat: both players share this device.");
-            AiController.Instance?.TryPlayTurn();
+            bool resumed = false;
+            if (resumePending && MatchSaveService.Instance != null)
+                resumed = MatchSaveService.Instance.TryResumeFromDisk();
+
+            if (!resumed)
+            {
+                ReserveManager.Instance.PrepareSpringTurn(GameManager.Instance.GetCurrentPlayer());
+                MovementManager.Instance.StartTurn();
+                GameLogManager.Instance?.ClearEntries();
+                AiPlanMemory.Clear();
+                HandTrayController.Instance?.Refresh();
+                GameInputController.Instance?.SyncSelectionToPhase();
+                FrameCameraOnBoard();
+                GameManager.Instance.RefreshLiveScores();
+                DebugLogger.Log("--- New match ---");
+                DebugLogger.Log(
+                    GameSession.AiEnabled
+                        ? "Harmonic Journey ready. Spring: random flower draws - place on your side. Opponent is AI."
+                        : "Harmonic Journey ready. Hotseat: both players share this device.");
+                AiController.Instance?.TryPlayTurn();
+            }
+            else
+            {
+                FrameCameraOnBoard();
+                DebugLogger.Log("--- Resumed match ---");
+            }
         }
 
         private void SetupBoard()

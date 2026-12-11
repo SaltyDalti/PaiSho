@@ -92,8 +92,17 @@ namespace PaiSho.Game
 
         public void ClearPot(Player capturedBy)
         {
+            ClearVisualsOnly(capturedBy);
+            PotManager.Instance?.ClearCapturedBy(capturedBy);
+        }
+
+        public void ClearVisualsOnly(Player capturedBy)
+        {
             if (!potVisuals.TryGetValue(capturedBy, out List<Piece> visuals))
+            {
+                InvalidatePotCache(capturedBy);
                 return;
+            }
 
             foreach (Piece piece in visuals)
             {
@@ -103,7 +112,37 @@ namespace PaiSho.Game
 
             visuals.Clear();
             InvalidatePotCache(capturedBy);
-            PotManager.Instance?.ClearCapturedBy(capturedBy);
+        }
+
+        /// <summary>Rebuild pot tile visuals from <see cref="PotManager"/> after a local resume.</summary>
+        public void RebuildVisualsFromCaptures()
+        {
+            ClearVisualsOnly(Player.Host);
+            ClearVisualsOnly(Player.Opponent);
+
+            if (PotManager.Instance == null || BoardManager.Instance == null)
+                return;
+
+            EnsureAnchorsReady();
+            foreach (PotManager.CapturedPieceInfo info in PotManager.Instance.GetAllCapturedPieces())
+            {
+                if (info == null)
+                    continue;
+
+                GameObject visual = BoardManager.Instance.CreateHandVisual(info.Owner, info.Type);
+                if (visual == null)
+                    continue;
+
+                Piece piece = visual.GetComponent<Piece>();
+                if (piece == null)
+                {
+                    Destroy(visual);
+                    continue;
+                }
+
+                PrepareForPot(piece, info.CapturedBy);
+                RelayoutPot(info.CapturedBy);
+            }
         }
 
         public bool TryAddDebugCapture(PieceType type, Player capturedBy)
