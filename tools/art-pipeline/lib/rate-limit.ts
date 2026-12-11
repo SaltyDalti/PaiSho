@@ -41,9 +41,17 @@ export function assertImageBudget(byteLength: number): void {
   }
 }
 
+/** Meshy create is credit-metered — keep concurrency low (rulebook §2). */
+export const MESHY_CREATE_MAX_PER_WINDOW = 2;
+export const MESHY_POLL_MAX_PER_WINDOW = 30;
+export const MESHY_MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+
 export const LIMITS = {
   windowMs: WINDOW_MS,
   maxPerWindow: MAX_PER_WINDOW,
   maxBodyChars: MAX_BODY_CHARS,
   maxImageBytes: MAX_IMAGE_BYTES,
+  meshyCreateMaxPerWindow: MESHY_CREATE_MAX_PER_WINDOW,
+  meshyPollMaxPerWindow: MESHY_POLL_MAX_PER_WINDOW,
+  meshyMaxImageBytes: MESHY_MAX_IMAGE_BYTES,
 } as const;
