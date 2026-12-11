@@ -15,7 +15,7 @@ using PaiSho;
 
 namespace PaiSho.Game
 {
-    /// <summary>Minimal floating HUD — dark frosted pills, centered dock, no full-screen bars.</summary>
+    /// <summary>Minimal floating HUD — warm cream pills, centered dock, no full-screen bars.</summary>
     [DefaultExecutionOrder(50)]
     public class GameUI : MonoBehaviour
     {
@@ -359,7 +359,7 @@ namespace PaiSho.Game
                 metaFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             metaPill.sizeDelta = new Vector2(320f, HudDesignSystem.PillHeight);
             CapPillWidth(metaPill, 420f);
-            metaLine = HudBuilder.AddPillText(metaPill, "Spring | Turn 1", 18f, HudDesignSystem.TextPrimary, FontStyles.Bold);
+            metaLine = HudBuilder.AddPillText(metaPill, "Opening | Turn 1", 18f, HudDesignSystem.TextPrimary, FontStyles.Bold);
             metaLine.overflowMode = TextOverflowModes.Ellipsis;
             RegisterScalableText(metaLine, 18f);
 
@@ -564,7 +564,7 @@ namespace PaiSho.Game
                 new Vector2(680f, 88f));
 
             toastBackground = HudBuilder.AddSlicedImage(
-                toast, HudDesignSystem.PanelSprite, new Color(0.28f, 0.1f, 0.12f, 0.96f));
+                toast, HudDesignSystem.PanelSprite, HudDesignSystem.ToastInfo);
             toastGroup = toast.gameObject.AddComponent<CanvasGroup>();
             toastGroup.alpha = 0f;
             toastGroup.blocksRaycasts = false;
@@ -599,13 +599,18 @@ namespace PaiSho.Game
                   "Wheel: select then Rotate\n" +
                   "Ring: close a harmony chain around Mid to win";
 
-            guideSheet = BuildSheet(safe, "GuideSheet", 360f,
+            // Short safe heights (phones): keep sheets below top pills and above the dock.
+            float sheetCap = Mathf.Max(240f, Screen.safeArea.height - HudDesignSystem.DockHeight - HudDesignSystem.PillHeight - 96f);
+            float guideHeight = Mathf.Clamp(Screen.safeArea.height * 0.42f, 280f, Mathf.Min(420f, sheetCap));
+            float logHeight = Mathf.Clamp(Screen.safeArea.height * 0.36f, 240f, Mathf.Min(360f, sheetCap));
+
+            guideSheet = BuildSheet(safe, "GuideSheet", guideHeight,
                 "Field guide",
                 guideBodyText,
                 out guideBody);
             RegisterScalableText(guideBody, 15f);
 
-            logSheet = BuildSheet(safe, "LogSheet", 320f, "Move log", "", out logBody);
+            logSheet = BuildSheet(safe, "LogSheet", logHeight, "Move log", "", out logBody);
             RegisterScalableText(logBody, 15f);
         }
 
@@ -835,7 +840,7 @@ namespace PaiSho.Game
             bgRt.anchorMax = new Vector2(1f, 0.65f);
             bgRt.offsetMin = Vector2.zero;
             bgRt.offsetMax = Vector2.zero;
-            bg.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.18f);
+            bg.GetComponent<Image>().color = new Color(0.45f, 0.36f, 0.28f, 0.18f);
 
             var fillArea = new GameObject("Fill Area", typeof(RectTransform));
             fillArea.transform.SetParent(sliderGo.transform, false);
@@ -847,7 +852,7 @@ namespace PaiSho.Game
             var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fill.transform.SetParent(fillArea.transform, false);
             StretchFullRect(fill.GetComponent<RectTransform>());
-            fill.GetComponent<Image>().color = HudDesignSystem.AccentStrong;
+            fill.GetComponent<Image>().color = HudDesignSystem.Accent;
             slider.fillRect = fill.GetComponent<RectTransform>();
 
             var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
@@ -857,7 +862,7 @@ namespace PaiSho.Game
             handle.transform.SetParent(handleArea.transform, false);
             var handleRt = handle.GetComponent<RectTransform>();
             handleRt.sizeDelta = new Vector2(HudDesignSystem.TouchMin, HudDesignSystem.TouchMin);
-            handle.GetComponent<Image>().color = HudDesignSystem.TextPrimary;
+            handle.GetComponent<Image>().color = HudDesignSystem.AccentStrong;
             slider.handleRect = handleRt;
             slider.targetGraphic = handle.GetComponent<Image>();
             slider.direction = Slider.Direction.LeftToRight;
@@ -1121,22 +1126,25 @@ namespace PaiSho.Game
             int oppRing = HarmonyRingDetector.GetRingProgress(Player.Opponent);
 
             // You-first: your stats read full-size on top, opponent's are a quieter second line.
+            // Colorblind Assist adds non-hue seat marks (filled circle vs diamond) — size alone is not enough.
+            string youMark = GameSession.ColorblindAssist ? "● " : string.Empty;
+            string oppMark = GameSession.ColorblindAssist ? "◆ " : string.Empty;
             if (houseExtras)
             {
                 youLine.text =
-                    $"You  {hostScore} pts · Momentum {hostMomentum} · Harmony {hostHarmony} · " +
+                    $"{youMark}You  {hostScore} pts · Momentum {hostMomentum} · Harmony {hostHarmony} · " +
                     $"Ring {hostRing}/{HarmonyRingDetector.MinRingSize} · Echo {hostEcho}/10";
                 oppLine.text =
-                    $"Opponent  {oppScore} pts · Momentum {oppMomentum} · Harmony {oppHarmony} · " +
+                    $"{oppMark}Opponent  {oppScore} pts · Momentum {oppMomentum} · Harmony {oppHarmony} · " +
                     $"Ring {oppRing}/{HarmonyRingDetector.MinRingSize} · Echo {oppEcho}/10";
             }
             else
             {
                 // Compact single-line copy so "Harmony … Ring" never wraps mid-phrase.
                 youLine.text =
-                    $"You {hostScore} · H{hostHarmony} · Ring {hostRing}/{HarmonyRingDetector.MinRingSize}";
+                    $"{youMark}You {hostScore} · H{hostHarmony} · Ring {hostRing}/{HarmonyRingDetector.MinRingSize}";
                 oppLine.text =
-                    $"Opponent {oppScore} · H{oppHarmony} · Ring {oppRing}/{HarmonyRingDetector.MinRingSize}";
+                    $"{oppMark}Opponent {oppScore} · H{oppHarmony} · Ring {oppRing}/{HarmonyRingDetector.MinRingSize}";
             }
 
             GameCoach.Instance?.EvaluateHudState(current, humanTurn);
@@ -1273,9 +1281,10 @@ namespace PaiSho.Game
             toastGroup.alpha = GameplayFeedback.GetDisplayAlpha();
             if (toastBackground != null)
             {
-                toastBackground.color = GameplayFeedback.IsErrorActive
-                    ? new Color(0.42f, 0.08f, 0.12f, 0.98f)
-                    : new Color(0.28f, 0.1f, 0.12f, 0.96f);
+                bool danger = GameplayFeedback.IsErrorActive;
+                toastBackground.color = danger ? HudDesignSystem.ToastDanger : HudDesignSystem.ToastInfo;
+                if (toastLine != null)
+                    toastLine.color = danger ? HudDesignSystem.TextOnAccent : HudDesignSystem.TextPrimary;
             }
 
             if (toastRect == null)
@@ -1378,7 +1387,8 @@ namespace PaiSho.Game
         {
             return GameStateManager.Instance.GetCurrentPhase() switch
             {
-                GamePhase.Spring => "Spring",
+                // Portfolio core has no seasons calendar — "Opening" avoids implying a Spring season.
+                GamePhase.Spring => MatchRules.HouseExtrasEnabled ? "Spring" : "Opening",
                 GamePhase.Play => "Play",
                 GamePhase.End => "End",
                 _ => GameStateManager.Instance.GetCurrentPhase().ToString()
@@ -1415,7 +1425,7 @@ namespace PaiSho.Game
             {
                 PieceType? drawn = ReserveManager.Instance.GetSpringDrawnFlower(current);
                 if (!drawn.HasValue)
-                    return "Drawing spring tile...";
+                    return houseExtras ? "Drawing spring tile..." : "Drawing opening tile...";
 
                 int remaining = GameManager.Instance.GetSpringPlacementsRemaining();
                 int total = PieceRules.SpringFlowerCount;

@@ -45,20 +45,21 @@ namespace PaiSho
         public static readonly Color HostSpringBloom = new Color(0.28f, 0.62f, 0.38f, 1f);
         public static readonly Color OpponentSpringBloom = new Color(0.78f, 0.38f, 0.52f, 1f);
 
-        // UI — warm Nintendo-style palette (board overlays keep tea-house tones above)
-        public static readonly Color UiInk = Hex("#3D4463");
+        // UI — warm Nintendo-style cream / coral (matches HudDesignSystem chrome language)
+        public static readonly Color UiInk = Hex("#2F2A24");
         public static readonly Color UiSoftWhite = Hex("#FDFCF9");
         public static readonly Color UiPanelTop = Hex("#FFFFFF");
         public static readonly Color UiPanelBottom = Hex("#F3F1EC");
-        public static readonly Color UiShadow = new Color(0.18f, 0.24f, 0.36f, 0.22f);
-        public static readonly Color UiGold = Hex("#FFB347");
+        public static readonly Color UiShadow = new Color(0.28f, 0.20f, 0.14f, 0.20f);
+        public static readonly Color UiGold = Hex("#E0A04A");
         public static readonly Color UiCream = UiSoftWhite;
-        public static readonly Color UiSky = Hex("#5B9FE8");
-        public static readonly Color UiSkyDark = Hex("#3D7CC4");
-        public static readonly Color UiCoral = Hex("#FF6B6B");
-        public static readonly Color UiMint = Hex("#6BCB9A");
-        public static readonly Color UiLavender = Hex("#9B8AFB");
-        public static readonly Color UiPanelBorder = new Color(0.55f, 0.62f, 0.78f, 0.35f);
+        // Primary CTA reads coral/vermillion — not Switch blue — so OnGUI + HUD stay one set.
+        public static readonly Color UiSky = Hex("#E85D4C");
+        public static readonly Color UiSkyDark = Hex("#C23B22");
+        public static readonly Color UiCoral = Hex("#E85D4C");
+        public static readonly Color UiMint = Hex("#5B8F6A");
+        public static readonly Color UiLavender = Hex("#8A7A6A"); // warm taupe; avoid purple-default chrome
+        public static readonly Color UiPanelBorder = new Color(0.55f, 0.45f, 0.34f, 0.28f);
 
         private static Texture2D washiTexture;
         private static Texture2D panelTexture;

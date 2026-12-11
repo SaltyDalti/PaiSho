@@ -4,7 +4,10 @@ using UnityEngine.TextCore.LowLevel;
 
 namespace PaiSho.UI
 {
-    /// <summary>Design tokens — 8pt grid, floating Switch-style surfaces.</summary>
+    /// <summary>
+    /// Design tokens — 8pt grid, warm tea-house chrome (cream / coral).
+    /// One language with JapaneseTheme UI cream; board stays the hero.
+    /// </summary>
     public static class HudDesignSystem
     {
         public const float Unit = 8f;
@@ -16,20 +19,23 @@ namespace PaiSho.UI
         public const float ReferenceHeight = 1080f;
         public const float MaxDockWidth = 920f;
 
-        // Dark frosted surfaces — reads premium over the wood board, not "Windows dialog"
-        public static readonly Color TextPrimary = Hex("#F4F7FB");
-        public static readonly Color TextSecondary = Hex("#A8B2C3");
-        public static readonly Color TextOnAccent = Color.white;
-        public static readonly Color Surface = new Color(0.09f, 0.11f, 0.15f, 0.88f);
-        public static readonly Color SurfaceRaised = new Color(0.13f, 0.16f, 0.22f, 0.94f);
-        public static readonly Color SurfaceMuted = new Color(0.11f, 0.13f, 0.18f, 0.78f);
-        // Near-opaque so hotseat racks cannot read through Pass-the-device.
-        public static readonly Color Scrim = new Color(0.04f, 0.05f, 0.08f, 0.92f);
-        public static readonly Color Accent = Hex("#4DA3FF");
-        public static readonly Color AccentStrong = Hex("#2B7FE8");
-        public static readonly Color Warning = Hex("#FFB020");
-        public static readonly Color Danger = Hex("#FF6B6B");
-        public static readonly Color Success = Hex("#3DDC97");
+        // Warm cream / coral chrome — Nintendo tea-house, not Switch night-mode frost.
+        // Hexes mirror JapaneseTheme.Ui* / ShojiPaper / Vermillion so title + HUD share one set.
+        public static readonly Color TextPrimary = Hex("#2F2A24");
+        public static readonly Color TextSecondary = Hex("#6A6258");
+        public static readonly Color TextOnAccent = Hex("#FFF8F2");
+        public static readonly Color Surface = new Color(0.99f, 0.97f, 0.94f, 0.90f);
+        public static readonly Color SurfaceRaised = new Color(1f, 0.99f, 0.97f, 0.96f);
+        public static readonly Color SurfaceMuted = new Color(0.98f, 0.96f, 0.92f, 0.86f);
+        // Near-opaque warm sumi so hotseat racks cannot read through Pass-the-device.
+        public static readonly Color Scrim = new Color(0.10f, 0.07f, 0.05f, 0.92f);
+        public static readonly Color Accent = Hex("#E85D4C");
+        public static readonly Color AccentStrong = Hex("#C23B22");
+        public static readonly Color Warning = Hex("#E0A04A");
+        public static readonly Color Danger = Hex("#C23B22");
+        public static readonly Color Success = Hex("#5B8F6A");
+        public static readonly Color ToastInfo = new Color(0.99f, 0.96f, 0.92f, 0.96f);
+        public static readonly Color ToastDanger = new Color(0.76f, 0.28f, 0.22f, 0.96f);
 
         private static Sprite whiteSprite;
         private static Sprite panelSprite;
@@ -111,7 +117,9 @@ namespace PaiSho.UI
 
             float radius = size * radius01;
             var pixels = new Color[size * size];
-            Color edge = new Color(1f, 1f, 1f, 0.08f);
+            // Warm ink whisper edge — readable on cream, soft on coral primary.
+            Color edge = new Color(0.42f, 0.34f, 0.26f, 0.22f);
+            bool lightFill = fill.r + fill.g + fill.b > 1.6f;
 
             for (int y = 0; y < size; y++)
             {
@@ -124,13 +132,16 @@ namespace PaiSho.UI
                     if (sdf > -borderPx && sdf < 0.5f)
                     {
                         float t = Mathf.Clamp01(1f - Mathf.Abs(sdf) / borderPx);
-                        c = Color.Lerp(c, edge, t * 0.5f);
+                        c = Color.Lerp(c, edge, t * (lightFill ? 0.65f : 0.4f));
                     }
 
-                    if (y > size * 0.78f && sdf < 0f)
-                        c = Color.Lerp(c, Color.black, 0.12f);
-                    else if (y < size * 0.12f && sdf < 0f)
-                        c = Color.Lerp(c, Color.white, 0.06f);
+                    if (sdf < 0f)
+                    {
+                        if (y > size * 0.78f)
+                            c = Color.Lerp(c, lightFill ? new Color(0.55f, 0.42f, 0.30f, 1f) : Color.black, lightFill ? 0.06f : 0.12f);
+                        else if (y < size * 0.12f)
+                            c = Color.Lerp(c, Color.white, lightFill ? 0.10f : 0.06f);
+                    }
 
                     c.a = alpha * fill.a;
                     pixels[y * size + x] = c;

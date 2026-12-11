@@ -173,9 +173,9 @@ namespace PaiSho.UI
             button.targetGraphic = image;
             var colors = button.colors;
             colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.05f, 1.05f, 1.08f, 1f);
-            colors.pressedColor = new Color(0.88f, 0.9f, 0.95f, 1f);
-            colors.disabledColor = new Color(1f, 1f, 1f, 0.28f);
+            colors.highlightedColor = new Color(1.04f, 1.02f, 0.98f, 1f);
+            colors.pressedColor = new Color(0.92f, 0.86f, 0.80f, 1f);
+            colors.disabledColor = new Color(1f, 1f, 1f, 0.32f);
             colors.fadeDuration = 0.07f;
             button.colors = colors;
 
