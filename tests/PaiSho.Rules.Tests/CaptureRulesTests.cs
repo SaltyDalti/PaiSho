@@ -7,13 +7,24 @@ using Xunit;
 namespace PaiSho.Rules.Tests
 {
     /// <summary>
-    /// Locks Domain adjacent-disharmony capture (also used by LanHost MatchEngine).
-    /// Live Unity capture is landing-only — see CaptureManager / LegalMoveCalculator.
+    /// Locks Domain CaptureRules to RULES.md / live landing clash (not adjacency).
     /// </summary>
     public class CaptureRulesTests
     {
-        private static BoardPiece P(Seat seat, PieceType type, int x, int z, bool blooming = false) =>
+        private static BoardPiece P(
+            Seat seat,
+            PieceType type,
+            int x,
+            int z,
+            bool blooming = false) =>
             new BoardPiece(seat, type, BoardCoords.ToCoordinate(x, z), false, blooming);
+
+        private static BoardPiece At(
+            Seat seat,
+            PieceType type,
+            int coord,
+            bool blooming = false) =>
+            new BoardPiece(seat, type, coord, false, blooming);
 
         [Theory]
         [InlineData(PieceType.Boat, GardenSeason.Summer, false)]
@@ -39,119 +50,144 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
-        public void OrthoDisharmonyNeighbor_IsCaptureTarget()
+        public void AdjacentClash_IsNotCapture_WithoutLanding()
         {
+            // RULES.md: adjacent clash does not capture.
             BoardPiece attacker = P(Seat.Host, PieceType.Jasmine, 0, 0);
             BoardPiece enemy = P(Seat.Opponent, PieceType.Rose, 1, 0);
             var board = new List<BoardPiece> { attacker, enemy };
 
-            List<CaptureOpportunity> targets = CaptureRules.FindCaptureTargets(
+            Assert.Empty(CaptureRules.FindLandingCaptures(attacker, board, GardenSeason.Spring));
+            Assert.Equal(
+                CaptureDenyReason.NotLanding,
+                CaptureRules.EvaluateLanding(attacker, enemy, GardenSeason.Spring));
+        }
+
+        [Fact]
+        public void LandingOnClashPartner_IsCapture()
+        {
+            int land = BoardCoords.ToCoordinate(1, 0);
+            BoardPiece attacker = At(Seat.Host, PieceType.Jasmine, land);
+            BoardPiece enemy = At(Seat.Opponent, PieceType.Rose, land);
+            var board = new List<BoardPiece> { attacker, enemy };
+
+            List<CaptureOpportunity> targets = CaptureRules.FindLandingCaptures(
                 attacker, board, GardenSeason.Spring);
 
             Assert.Single(targets);
             Assert.Equal(enemy.Coordinate, targets[0].Target.Coordinate);
+            Assert.Equal(CaptureDenyReason.None, CaptureRules.EvaluateLanding(attacker, enemy, GardenSeason.Spring));
         }
 
         [Fact]
-        public void DiagonalEnemy_IsNotCaptureTarget()
+        public void LandingOnHarmonicEnemy_IsNotCapture()
         {
-            BoardPiece attacker = P(Seat.Host, PieceType.Jasmine, 0, 0);
-            BoardPiece enemy = P(Seat.Opponent, PieceType.Rose, 1, 1);
-            var board = new List<BoardPiece> { attacker, enemy };
+            int land = BoardCoords.ToCoordinate(1, 0);
+            BoardPiece attacker = At(Seat.Host, PieceType.Jasmine, land);
+            BoardPiece enemy = At(Seat.Opponent, PieceType.Lily, land);
 
-            Assert.Empty(CaptureRules.FindCaptureTargets(attacker, board, GardenSeason.Spring));
-        }
-
-        [Fact]
-        public void SameTypeEnemyFlowers_NotDisharmony_NoCapture()
-        {
-            BoardPiece attacker = P(Seat.Host, PieceType.Jasmine, 0, 0);
-            BoardPiece enemy = P(Seat.Opponent, PieceType.Jasmine, 1, 0);
-            var board = new List<BoardPiece> { attacker, enemy };
-
-            Assert.Empty(CaptureRules.FindCaptureTargets(attacker, board, GardenSeason.Spring));
+            Assert.False(CaptureRules.CanCaptureTypes(
+                PieceType.Jasmine, PieceType.Lily, false, false, GardenSeason.Spring));
             Assert.Equal(
-                CaptureDenyReason.NotDisharmony,
-                CaptureRules.EvaluatePair(attacker, enemy, GardenSeason.Spring));
+                CaptureDenyReason.NotClash,
+                CaptureRules.EvaluateLanding(attacker, enemy, GardenSeason.Spring));
         }
 
         [Fact]
-        public void Accents_AreNotClashPartners_SoNotAdjacentTargets()
+        public void Orchid_CanCaptureAnyCapturableOnLanding()
         {
-            // Wheel/clash tables: Boat is not a disharmony partner. Season immunity for Boat
-            // still lives on CanBeCaptured; adjacent Domain capture never selects accents.
-            BoardPiece attacker = P(Seat.Host, PieceType.Jade, 0, 0);
-            BoardPiece boat = P(Seat.Opponent, PieceType.Boat, 0, 1);
-            var board = new List<BoardPiece> { attacker, boat };
+            int land = BoardCoords.ToCoordinate(0, 1);
+            BoardPiece orchid = At(Seat.Host, PieceType.Orchid, land);
+            BoardPiece jade = At(Seat.Opponent, PieceType.Jade, land);
 
-            Assert.Empty(CaptureRules.FindCaptureTargets(attacker, board, GardenSeason.Spring));
+            Assert.True(CaptureRules.CanCaptureTypes(
+                PieceType.Orchid, PieceType.Jade, false, false, GardenSeason.Spring));
             Assert.Equal(
-                CaptureDenyReason.NotDisharmony,
-                CaptureRules.EvaluatePair(attacker, boat, GardenSeason.Spring));
+                CaptureDenyReason.None,
+                CaptureRules.EvaluateLanding(orchid, jade, GardenSeason.Spring));
         }
 
         [Fact]
-        public void SummerBoat_CanBeCaptured_IsFalse()
+        public void Lotus_DoesNotClashCapture()
         {
-            using var _ = new HouseExtrasScope(enabled: true);
-            Assert.False(CaptureRules.CanBeCaptured(PieceType.Boat, GardenSeason.Summer));
-            Assert.True(CaptureRules.CanBeCaptured(PieceType.Boat, GardenSeason.Spring));
+            Assert.False(CaptureRules.CanCaptureTypes(
+                PieceType.Lotus, PieceType.Rose, false, false, GardenSeason.Spring));
+            Assert.False(CaptureRules.CanCaptureTypes(
+                PieceType.Lotus, PieceType.Lily, true, false, GardenSeason.Spring));
         }
 
         [Fact]
-        public void AllyNeighbor_NotCapturable()
+        public void Accents_DoNotClashCapture()
         {
-            BoardPiece attacker = P(Seat.Host, PieceType.Lily, 0, 0);
-            BoardPiece ally = P(Seat.Host, PieceType.Rose, 1, 0);
-            var board = new List<BoardPiece> { attacker, ally };
+            Assert.False(CaptureRules.CanCaptureTypes(
+                PieceType.Boat, PieceType.Jasmine, false, false, GardenSeason.Spring));
+            Assert.False(CaptureRules.CanCaptureTypes(
+                PieceType.Wheel, PieceType.Rose, false, false, GardenSeason.Spring));
+        }
 
-            Assert.Empty(CaptureRules.FindCaptureTargets(attacker, board, GardenSeason.Spring));
+        [Fact]
+        public void AllyOnSameSquare_NotCapturable()
+        {
+            int land = BoardCoords.ToCoordinate(1, 0);
+            BoardPiece attacker = At(Seat.Host, PieceType.Lily, land);
+            BoardPiece ally = At(Seat.Host, PieceType.Rose, land);
+
             Assert.Equal(
                 CaptureDenyReason.SameSeat,
-                CaptureRules.EvaluatePair(attacker, ally, GardenSeason.Spring));
+                CaptureRules.EvaluateLanding(attacker, ally, GardenSeason.Spring));
         }
 
         [Fact]
-        public void BloomingLotus_BlocksCaptureOfCompatibleEnemyFlower()
+        public void SummerBoat_SeasonImmuneOnLanding()
         {
-            BoardPiece lotus = P(Seat.Host, PieceType.Lotus, 0, 0, blooming: true);
-            BoardPiece enemy = P(Seat.Opponent, PieceType.Lily, 1, 0);
-            var board = new List<BoardPiece> { lotus, enemy };
+            using var _ = new HouseExtrasScope(enabled: true);
+            int land = BoardCoords.ToCoordinate(0, 1);
+            BoardPiece orchid = At(Seat.Host, PieceType.Orchid, land);
+            BoardPiece boat = At(Seat.Opponent, PieceType.Boat, land);
 
-            Assert.Empty(CaptureRules.FindCaptureTargets(lotus, board, GardenSeason.Spring));
+            Assert.Equal(
+                CaptureDenyReason.SeasonImmune,
+                CaptureRules.EvaluateLanding(orchid, boat, GardenSeason.Summer));
+            Assert.Equal(
+                CaptureDenyReason.None,
+                CaptureRules.EvaluateLanding(orchid, boat, GardenSeason.Spring));
+        }
+
+        [Fact]
+        public void AutumnRed_ResistsClashCapture()
+        {
+            using var _ = new HouseExtrasScope(enabled: true);
+            Assert.False(CaptureRules.CanCaptureTypes(
+                PieceType.Jasmine, PieceType.Rose, false, false, GardenSeason.Autumn));
+            Assert.True(CaptureRules.CanCaptureTypes(
+                PieceType.Jasmine, PieceType.Rose, false, false, GardenSeason.Spring));
         }
 
         [Fact]
         public void GhostPieces_IgnoredOnBoard()
         {
-            BoardPiece attacker = P(Seat.Host, PieceType.Rose, 0, 0);
+            int land = BoardCoords.ToCoordinate(1, 0);
+            BoardPiece attacker = At(Seat.Host, PieceType.Rose, land);
             var ghost = new BoardPiece(
-                Seat.Opponent, PieceType.Jade, BoardCoords.ToCoordinate(1, 0), isGhost: true);
+                Seat.Opponent, PieceType.Jasmine, land, isGhost: true);
             var board = new List<BoardPiece> { attacker, ghost };
 
-            Assert.Empty(CaptureRules.FindCaptureTargets(attacker, board, GardenSeason.Spring));
+            Assert.Empty(CaptureRules.FindLandingCaptures(attacker, board, GardenSeason.Spring));
         }
 
         [Fact]
-        public void MultipleOrthoClashEnemies_AllReturned()
+        public void FindCaptureTargets_AliasIsLandingNotAdjacent()
         {
-            // Jasmine clashes with Rose + Orchid; Lily is a harmonic partner (not a target).
             BoardPiece attacker = P(Seat.Host, PieceType.Jasmine, 0, 0);
-            var board = new List<BoardPiece>
-            {
-                attacker,
-                P(Seat.Opponent, PieceType.Rose, 1, 0),
-                P(Seat.Opponent, PieceType.Orchid, 0, 1),
-                P(Seat.Opponent, PieceType.Lily, -1, 0),
-            };
+            BoardPiece adjacent = P(Seat.Opponent, PieceType.Rose, 1, 0);
+            Assert.Empty(CaptureRules.FindCaptureTargets(
+                attacker, new List<BoardPiece> { attacker, adjacent }, GardenSeason.Spring));
 
-            List<CaptureOpportunity> targets = CaptureRules.FindCaptureTargets(
-                attacker, board, GardenSeason.Spring);
-
-            Assert.Equal(2, targets.Count);
-            Assert.Equal(2, targets.Select(t => t.Target.Coordinate).Distinct().Count());
-            Assert.Contains(targets, t => t.Target.Type == PieceType.Rose);
-            Assert.Contains(targets, t => t.Target.Type == PieceType.Orchid);
+            int land = BoardCoords.ToCoordinate(2, 0);
+            BoardPiece landed = At(Seat.Host, PieceType.Jasmine, land);
+            BoardPiece victim = At(Seat.Opponent, PieceType.Rose, land);
+            Assert.Single(CaptureRules.FindCaptureTargets(
+                landed, new List<BoardPiece> { landed, victim }, GardenSeason.Spring));
         }
     }
 }

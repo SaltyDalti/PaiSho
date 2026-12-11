@@ -339,14 +339,32 @@ public sealed class MatchEngine
             return MoveOutcome.Fail("422", "missing_toCoord", _version);
 
         int toCoord = action.ToCoord.Value;
+        LivePiece? occupant = _pieces.FirstOrDefault(p => p.Coordinate == toCoord && p.Id != piece.Id);
+
+        // Empty-slide geometry, treating a capture destination as vacant for pathing
+        // (Domain MovementRules returns empty landings only).
         List<int> legal = MovementRules.GetLegalMoves(
             piece.Type,
             piece.Coordinate,
             seasonalBonus: 0,
-            IsOccupiedUnlocked);
+            c => IsOccupiedUnlocked(c) && c != toCoord);
 
         if (!legal.Contains(toCoord))
             return MoveOutcome.Fail("422", "illegal_action:IllegalMove", _version);
+
+        if (occupant != null)
+        {
+            if (occupant.Seat == piece.Seat)
+                return MoveOutcome.Fail("422", "illegal_action:Blocked", _version);
+
+            var attackerBp = new BoardPiece(piece.Seat, piece.Type, toCoord);
+            var targetBp = new BoardPiece(occupant.Seat, occupant.Type, toCoord);
+            if (CaptureRules.EvaluateLanding(attackerBp, targetBp, GardenSeason.Spring)
+                != CaptureDenyReason.None)
+            {
+                return MoveOutcome.Fail("422", "illegal_action:CannotCapture", _version);
+            }
+        }
 
         // Landing garden color for basic flowers (Domain garden sets; Neutral for most stride-20).
         if (PlacementRules.IsBasicFlower(piece.Type))
@@ -357,7 +375,8 @@ public sealed class MatchEngine
         }
 
         piece.Coordinate = toCoord;
-        ApplyCapturesUnlocked(piece);
+        if (occupant != null)
+            _pieces.Remove(occupant);
         _actionTaken = true;
         _lastEvent = $"move:{piece.Id}:{toCoord}";
 
@@ -426,24 +445,6 @@ public sealed class MatchEngine
             PrepareSpringDrawUnlocked(_currentSeat);
         else if (_phase == MatchPhase.Play)
             DrawUpToHandUnlocked(_currentSeat);
-    }
-
-    private void ApplyCapturesUnlocked(LivePiece attacker)
-    {
-        var board = ToBoardPiecesUnlocked();
-        var attackerBp = new BoardPiece(attacker.Seat, attacker.Type, attacker.Coordinate);
-        List<CaptureOpportunity> captures = CaptureRules.FindCaptureTargets(
-            attackerBp,
-            board,
-            GardenSeason.Spring);
-
-        foreach (CaptureOpportunity cap in captures)
-        {
-            LivePiece? victim = _pieces.FirstOrDefault(p =>
-                p.Coordinate == cap.Target.Coordinate && p.Seat == cap.Target.Seat);
-            if (victim != null)
-                _pieces.Remove(victim);
-        }
     }
 
     private void MaybeStartSpringUnlocked()

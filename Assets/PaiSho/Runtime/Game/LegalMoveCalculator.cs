@@ -505,18 +505,20 @@ namespace PaiSho.Game
             if (attacker.Owner == defender.Owner)
                 return false;
 
+            // Live gate / port immunity on the defender Piece, then Domain type SoT.
             if (!defender.CanBeCaptured())
                 return false;
 
-            // Dragon Orchid is the aggressor: it may capture any opposing tile it can land on.
-            // It does not form disharmony pairs (see Piece.CanFormDisharmony), so it must bypass that gate.
-            if (attacker.Type == PieceType.Orchid)
-                return true;
+            GardenSeason season = GardenSeason.Spring;
+            if (MatchRules.HouseExtrasEnabled && SeasonManager.Instance != null)
+                season = (GardenSeason)(int)SeasonManager.Instance.GetCurrentSeason();
 
-            if (!attacker.CanFormDisharmony() || !defender.CanBeDisharmonized())
-                return false;
-
-            return PieceHarmonyProfiles.Get(attacker.Type).Disharmonic.Contains(defender.Type);
+            return CaptureRules.CanCaptureTypes(
+                attacker.Type,
+                defender.Type,
+                attacker.IsBlooming(),
+                defender.IsBlooming(),
+                season);
         }
 
         public static bool IsDestinationInDisharmony(Piece mover, int destinationCoordinate)
