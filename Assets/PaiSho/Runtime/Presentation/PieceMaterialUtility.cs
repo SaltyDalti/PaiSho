@@ -109,8 +109,8 @@ namespace PaiSho
                         : whiteAccent ?? redAccent;
                 }
 
-                // Avoid cloning glTF / broken shaders into new Material on WebGL — that path
-                // re-enters the same ToUrpMaterial trampoline class that blew Safari stacks.
+                // Shared terracotta albedo cannot hold #F4F0EA / #9E4A38 via tint after
+                // WebGL compression — ApplyTexturedTileBody forces solid garden-class discs.
                 if (bodyTemplate != null &&
                     HasAlbedoTexture(bodyTemplate) &&
                     !NeedsConversion(bodyTemplate))

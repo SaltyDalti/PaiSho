@@ -1,0 +1,55 @@
+using PaiSho.Domain;
+using PaiSho.Pieces;
+using Xunit;
+
+namespace PaiSho.Rules.Tests
+{
+    public class GardenDiscColorsTests
+    {
+        [Theory]
+        [InlineData(PieceType.Jasmine, GardenDiscClass.White, GardenDiscColors.WhiteHex)]
+        [InlineData(PieceType.Lily, GardenDiscClass.White, GardenDiscColors.WhiteHex)]
+        [InlineData(PieceType.Jade, GardenDiscClass.White, GardenDiscColors.WhiteHex)]
+        [InlineData(PieceType.Rose, GardenDiscClass.Red, GardenDiscColors.RedHex)]
+        [InlineData(PieceType.Chrysanthemum, GardenDiscClass.Red, GardenDiscColors.RedHex)]
+        [InlineData(PieceType.Rhododendron, GardenDiscClass.Red, GardenDiscColors.RedHex)]
+        [InlineData(PieceType.Boat, GardenDiscClass.AccentNeutral, GardenDiscColors.AccentNeutralHex)]
+        [InlineData(PieceType.Rock, GardenDiscClass.AccentNeutral, GardenDiscColors.AccentNeutralHex)]
+        [InlineData(PieceType.Knotweed, GardenDiscClass.AccentNeutral, GardenDiscColors.AccentNeutralHex)]
+        [InlineData(PieceType.Wheel, GardenDiscClass.AccentNeutral, GardenDiscColors.AccentNeutralHex)]
+        [InlineData(PieceType.Lotus, GardenDiscClass.SpecialSerene, GardenDiscColors.SpecialSereneHex)]
+        [InlineData(PieceType.Orchid, GardenDiscClass.SpecialAggressor, GardenDiscColors.SpecialAggressorHex)]
+        public void ClassAndHex_MatchGardenContract(PieceType type, GardenDiscClass expectedClass, string expectedHex)
+        {
+            Assert.Equal(expectedClass, GardenDiscColors.ClassFor(type));
+            Assert.Equal(expectedHex, GardenDiscColors.HexFor(type));
+            Assert.Equal(expectedHex, GardenDiscColors.HexFor(expectedClass));
+        }
+
+        [Fact]
+        public void ContractHexes_AreLockedAListAnchors()
+        {
+            Assert.Equal("#F4F0EA", GardenDiscColors.WhiteHex);
+            Assert.Equal("#9E4A38", GardenDiscColors.RedHex);
+            Assert.NotEqual(GardenDiscColors.RedHex, GardenDiscColors.AccentNeutralHex);
+            Assert.NotEqual(GardenDiscColors.RedHex, GardenDiscColors.SpecialAggressorHex);
+        }
+
+        [Theory]
+        [InlineData("Terracotta Rough Red Earth", GardenDiscClass.White, false)]
+        [InlineData("OpponentBody_Terracotta", GardenDiscClass.White, false)]
+        [InlineData("WhiteGardenCeramic", GardenDiscClass.White, true)]
+        [InlineData("white_garden_base", GardenDiscClass.White, true)]
+        [InlineData("Terracotta Rough Red Earth", GardenDiscClass.Red, false)]
+        [InlineData("RedGardenTerracotta", GardenDiscClass.Red, true)]
+        [InlineData("AccentGlaze_Neutral", GardenDiscClass.AccentNeutral, true)]
+        [InlineData("Terracotta Rough Red Earth", GardenDiscClass.AccentNeutral, false)]
+        public void LooksLikeAuthoredClassAlbedo_RejectsSharedTerracotta(
+            string materialName,
+            GardenDiscClass gardenClass,
+            bool expected)
+        {
+            Assert.Equal(expected, GardenDiscColors.LooksLikeAuthoredClassAlbedo(materialName, gardenClass));
+        }
+    }
+}
