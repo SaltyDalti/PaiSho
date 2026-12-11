@@ -5,8 +5,8 @@ using Xunit;
 namespace PaiSho.Rules.Tests
 {
     /// <summary>
-    /// Locks Domain HarmonyRules (same-type / Chebyshev-1). Live Unity uses
-    /// PieceHarmonyProfiles + HarmonyManager clear cardinal lines (docs/RULES.md).
+    /// Locks Domain HarmonyRules type pairs to RULES.md / live wheel + clash lists.
+    /// Geometry for IsHarmony is still Chebyshev-1 (not live clear cardinal LoS).
     /// </summary>
     public class HarmonyRulesTests
     {
@@ -22,24 +22,59 @@ namespace PaiSho.Rules.Tests
             Assert.Equal(expected, HarmonyRules.ChebyshevDistance(a, b));
         }
 
-        [Fact]
-        public void SameFlowerTypes_CanHarmonize()
+        [Theory]
+        [InlineData(PieceType.Jasmine, PieceType.Lily)]
+        [InlineData(PieceType.Jasmine, PieceType.Rhododendron)]
+        [InlineData(PieceType.Rose, PieceType.Jade)]
+        [InlineData(PieceType.Lily, PieceType.Jade)]
+        [InlineData(PieceType.Chrysanthemum, PieceType.Rose)]
+        [InlineData(PieceType.Lotus, PieceType.Jasmine)]
+        public void WheelPairs_CanHarmonize(PieceType a, PieceType b)
         {
-            Assert.True(HarmonyRules.CanHarmonizeTypes(
+            Assert.True(HarmonyRules.CanHarmonizeTypes(a, b, false, false));
+            Assert.True(HarmonyRules.CanHarmonizeTypes(b, a, false, false));
+            Assert.True(HarmonyWheel.AreHarmonic(a, b));
+        }
+
+        [Fact]
+        public void SameFlowerType_DoesNotHarmonize_OnWheel()
+        {
+            // Live / RULES.md: Jasmine does not harmonize with Jasmine.
+            Assert.False(HarmonyRules.CanHarmonizeTypes(
                 PieceType.Jasmine, PieceType.Jasmine, false, false));
         }
 
         [Fact]
-        public void DifferentFlowerTypes_CannotUnlessLotusBlooming()
+        public void ClashPartners_DoNotHarmonize()
         {
             Assert.False(HarmonyRules.CanHarmonizeTypes(
                 PieceType.Jasmine, PieceType.Rose, false, false));
+            Assert.True(HarmonyWheel.AreClashPartners(PieceType.Jasmine, PieceType.Rose));
+        }
 
+        [Fact]
+        public void NonBloomingLotus_HarmonizesWithBasics_ViaWheel()
+        {
+            // Live profiles list Lotus on every basic harmonic set (blooming expands further).
             Assert.True(HarmonyRules.CanHarmonizeTypes(
-                PieceType.Lotus, PieceType.Rose, lotusABlooming: true, lotusBBlooming: false));
-
-            Assert.False(HarmonyRules.CanHarmonizeTypes(
                 PieceType.Lotus, PieceType.Rose, lotusABlooming: false, lotusBBlooming: false));
+        }
+
+        [Fact]
+        public void BloomingLotus_HarmonizesWithAnyFlowerIncludingOrchid()
+        {
+            Assert.True(HarmonyRules.CanHarmonizeTypes(
+                PieceType.Lotus, PieceType.Orchid, lotusABlooming: true, lotusBBlooming: false));
+            Assert.False(HarmonyRules.CanHarmonizeTypes(
+                PieceType.Lotus, PieceType.Orchid, lotusABlooming: false, lotusBBlooming: false));
+        }
+
+        [Fact]
+        public void Orchid_NeverFormsHarmonyWithoutBloomingLotus()
+        {
+            Assert.False(HarmonyRules.CanHarmonizeTypes(
+                PieceType.Orchid, PieceType.Jasmine, false, false));
+            Assert.False(PieceTraits.CanFormHarmony(PieceType.Orchid));
         }
 
         [Fact]
@@ -52,46 +87,58 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
-        public void IsHarmony_RequiresSameSeatAdjacentCompatibleTypes()
+        public void IsHarmony_RequiresSameSeatAdjacentWheelPair()
         {
             int a = BoardCoords.ToCoordinate(0, 0);
             int b = BoardCoords.ToCoordinate(1, 0);
 
             Assert.True(HarmonyRules.IsHarmony(
-                Seat.Host, Seat.Host, PieceType.Jade, PieceType.Jade, a, b, false, false));
+                Seat.Host, Seat.Host, PieceType.Jasmine, PieceType.Lily, a, b, false, false));
 
             Assert.False(HarmonyRules.IsHarmony(
-                Seat.Host, Seat.Opponent, PieceType.Jade, PieceType.Jade, a, b, false, false));
+                Seat.Host, Seat.Opponent, PieceType.Jasmine, PieceType.Lily, a, b, false, false));
+
+            Assert.False(HarmonyRules.IsHarmony(
+                Seat.Host, Seat.Host, PieceType.Jasmine, PieceType.Jasmine, a, b, false, false));
 
             int far = BoardCoords.ToCoordinate(2, 0);
             Assert.False(HarmonyRules.IsHarmony(
-                Seat.Host, Seat.Host, PieceType.Jade, PieceType.Jade, a, far, false, false));
+                Seat.Host, Seat.Host, PieceType.Jasmine, PieceType.Lily, a, far, false, false));
         }
 
         [Fact]
-        public void IsHarmony_AllowsDiagonalAdjacency()
+        public void IsHarmony_AllowsDiagonalAdjacency_ForWheelPair()
         {
+            // Geometry still Domain Chebyshev-1 (incl. diagonal); live uses clear cardinal only.
             int a = BoardCoords.ToCoordinate(0, 0);
             int diag = BoardCoords.ToCoordinate(1, 1);
 
             Assert.True(HarmonyRules.IsHarmony(
-                Seat.Opponent, Seat.Opponent, PieceType.Lily, PieceType.Lily, a, diag, false, false));
+                Seat.Opponent, Seat.Opponent, PieceType.Jasmine, PieceType.Lily, a, diag, false, false));
         }
 
         [Fact]
-        public void IsDisharmony_OppositeSeatsIncompatibleTypes()
+        public void IsDisharmony_UsesClashList_NotNonHarmonic()
         {
             Assert.True(HarmonyRules.IsDisharmony(
                 Seat.Host, Seat.Opponent, PieceType.Jasmine, PieceType.Rose, false, false));
 
-            // Domain disharmony = opposite seats + !CanHarmonizeTypes (same-type → not disharmony).
-            // Live clash uses PieceHarmonyProfiles.Disharmonic (Jasmine clashes with Rose/Orchid,
-            // not Jasmine↔Jasmine) via HarmonyManager / LegalMoveCalculator — different book.
+            // Jasmine↔Jade are not clash partners (Jade clashes with Rhododendron/Orchid).
+            Assert.False(HarmonyRules.IsDisharmony(
+                Seat.Host, Seat.Opponent, PieceType.Jasmine, PieceType.Jade, false, false));
+
             Assert.False(HarmonyRules.IsDisharmony(
                 Seat.Host, Seat.Opponent, PieceType.Jasmine, PieceType.Jasmine, false, false));
 
             Assert.False(HarmonyRules.IsDisharmony(
                 Seat.Host, Seat.Host, PieceType.Jasmine, PieceType.Rose, false, false));
+        }
+
+        [Fact]
+        public void Jasmine_ClashesWithOrchid()
+        {
+            Assert.True(HarmonyRules.IsDisharmony(
+                Seat.Host, Seat.Opponent, PieceType.Jasmine, PieceType.Orchid, false, false));
         }
 
         [Fact]

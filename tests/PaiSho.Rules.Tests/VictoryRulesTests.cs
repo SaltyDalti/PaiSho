@@ -6,8 +6,9 @@ using Xunit;
 namespace PaiSho.Rules.Tests
 {
     /// <summary>
-    /// Locks Domain VictoryRules (same-type ortho ring around Domain center 189).
-    /// Live Unity win path is HarmonyRingDetector over wheel pairs + Mid Port 180.
+    /// Domain VictoryRules: ortho cycle via HarmonyRules (now wheel types) around Domain center 189.
+    /// Live Unity win path is HarmonyRingDetector over wheel pairs + Mid Port 180 + LoS edges.
+    /// Geometry / center encoding still Domain-only — not live-match proof.
     /// </summary>
     public class VictoryRulesTests
     {
@@ -15,29 +16,45 @@ namespace PaiSho.Rules.Tests
             new BoardPiece(seat, type, BoardCoords.ToCoordinate(x, z), ghost);
 
         /// <summary>
-        /// Ortho ring paths cannot connect the four cardinal center-neighbors directly
-        /// (they only touch diagonally). A minimal encircling cycle uses the 8 cells
-        /// around the center port.
+        /// Alternating Jasmine/Lily around the eight cells bordering center — wheel-legal edges.
         /// </summary>
-        private static List<BoardPiece> EightRing(Seat seat, PieceType type)
+        private static List<BoardPiece> WheelEightRing(Seat seat)
         {
             return new List<BoardPiece>
             {
-                Flower(seat, type, 1, 0),
-                Flower(seat, type, 1, 1),
-                Flower(seat, type, 0, 1),
-                Flower(seat, type, -1, 1),
-                Flower(seat, type, -1, 0),
-                Flower(seat, type, -1, -1),
-                Flower(seat, type, 0, -1),
-                Flower(seat, type, 1, -1),
+                Flower(seat, PieceType.Jasmine, 1, 0),
+                Flower(seat, PieceType.Lily, 1, 1),
+                Flower(seat, PieceType.Jasmine, 0, 1),
+                Flower(seat, PieceType.Lily, -1, 1),
+                Flower(seat, PieceType.Jasmine, -1, 0),
+                Flower(seat, PieceType.Lily, -1, -1),
+                Flower(seat, PieceType.Jasmine, 0, -1),
+                Flower(seat, PieceType.Lily, 1, -1),
             };
         }
 
         [Fact]
-        public void EightMatchingFlowersAroundCenter_Wins()
+        public void EightSameTypeFlowersAroundCenter_DoNotWin_OnWheel()
         {
-            var pieces = EightRing(Seat.Host, PieceType.Jasmine);
+            // Former Domain fantasy: Jasmine↔Jasmine is not a RULES.md / live harmonic pair.
+            var pieces = new List<BoardPiece>
+            {
+                Flower(Seat.Host, PieceType.Jasmine, 1, 0),
+                Flower(Seat.Host, PieceType.Jasmine, 1, 1),
+                Flower(Seat.Host, PieceType.Jasmine, 0, 1),
+                Flower(Seat.Host, PieceType.Jasmine, -1, 1),
+                Flower(Seat.Host, PieceType.Jasmine, -1, 0),
+                Flower(Seat.Host, PieceType.Jasmine, -1, -1),
+                Flower(Seat.Host, PieceType.Jasmine, 0, -1),
+                Flower(Seat.Host, PieceType.Jasmine, 1, -1),
+            };
+            Assert.False(VictoryRules.HasHarmonicRing(Seat.Host, pieces));
+        }
+
+        [Fact]
+        public void WheelAlternatingEightAroundCenter_Wins()
+        {
+            var pieces = WheelEightRing(Seat.Host);
             Assert.True(VictoryRules.HasHarmonicRing(Seat.Host, pieces));
             Assert.False(VictoryRules.HasHarmonicRing(Seat.Opponent, pieces));
         }
@@ -48,9 +65,9 @@ namespace PaiSho.Rules.Tests
             var pieces = new List<BoardPiece>
             {
                 Flower(Seat.Host, PieceType.Jasmine, 1, 0),
-                Flower(Seat.Host, PieceType.Jasmine, -1, 0),
+                Flower(Seat.Host, PieceType.Lily, -1, 0),
                 Flower(Seat.Host, PieceType.Jasmine, 0, 1),
-                Flower(Seat.Host, PieceType.Jasmine, 0, -1),
+                Flower(Seat.Host, PieceType.Lily, 0, -1),
             };
 
             Assert.True(VictoryRules.IsCenterPortEncircled(new HashSet<int>
@@ -63,7 +80,7 @@ namespace PaiSho.Rules.Tests
         [Fact]
         public void MissingCornerBreaksOrthoCycle()
         {
-            var pieces = EightRing(Seat.Host, PieceType.Jade);
+            var pieces = WheelEightRing(Seat.Host);
             pieces.RemoveAll(p =>
             {
                 GridPos g = BoardCoords.FromCoordinate(p.Coordinate);
@@ -74,10 +91,10 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
-        public void DifferentTypesAroundCenter_DoNotFormRing()
+        public void ClashPairOnEdge_BreaksRing()
         {
-            var pieces = EightRing(Seat.Host, PieceType.Jasmine);
-            // Break one harmony edge by changing a corner type.
+            var pieces = WheelEightRing(Seat.Host);
+            // Jasmine at (1,0) next to Rose at (1,1) — clash, not harmonic.
             pieces[1] = Flower(Seat.Host, PieceType.Rose, 1, 1);
             Assert.False(VictoryRules.HasHarmonicRing(Seat.Host, pieces));
         }
@@ -85,7 +102,7 @@ namespace PaiSho.Rules.Tests
         [Fact]
         public void GhostPieces_AreIgnored()
         {
-            var pieces = EightRing(Seat.Host, PieceType.Jasmine);
+            var pieces = WheelEightRing(Seat.Host);
             pieces[0] = Flower(Seat.Host, PieceType.Jasmine, 1, 0, ghost: true);
             Assert.False(VictoryRules.HasHarmonicRing(Seat.Host, pieces));
         }
@@ -93,16 +110,16 @@ namespace PaiSho.Rules.Tests
         [Fact]
         public void OpponentPieces_DoNotCountForSeat()
         {
-            var pieces = EightRing(Seat.Host, PieceType.Lily);
-            pieces[2] = Flower(Seat.Opponent, PieceType.Lily, 0, 1);
+            var pieces = WheelEightRing(Seat.Host);
+            pieces[2] = Flower(Seat.Opponent, PieceType.Jasmine, 0, 1);
             Assert.False(VictoryRules.HasHarmonicRing(Seat.Host, pieces));
         }
 
         [Fact]
         public void ExtraOuterPiece_DoesNotBreakWinningRing()
         {
-            var pieces = EightRing(Seat.Opponent, PieceType.Rose);
-            pieces.Add(Flower(Seat.Opponent, PieceType.Rose, 2, 0));
+            var pieces = WheelEightRing(Seat.Opponent);
+            pieces.Add(Flower(Seat.Opponent, PieceType.Jasmine, 2, 0));
             Assert.True(VictoryRules.HasHarmonicRing(Seat.Opponent, pieces));
         }
 

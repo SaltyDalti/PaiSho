@@ -76,18 +76,26 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
-        public void SummerBoat_IsSeasonImmune()
+        public void Accents_AreNotClashPartners_SoNotAdjacentTargets()
         {
-            using var _ = new HouseExtrasScope(enabled: true);
-
+            // Wheel/clash tables: Boat is not a disharmony partner. Season immunity for Boat
+            // still lives on CanBeCaptured; adjacent Domain capture never selects accents.
             BoardPiece attacker = P(Seat.Host, PieceType.Jade, 0, 0);
             BoardPiece boat = P(Seat.Opponent, PieceType.Boat, 0, 1);
             var board = new List<BoardPiece> { attacker, boat };
 
-            Assert.Empty(CaptureRules.FindCaptureTargets(attacker, board, GardenSeason.Summer));
+            Assert.Empty(CaptureRules.FindCaptureTargets(attacker, board, GardenSeason.Spring));
             Assert.Equal(
-                CaptureDenyReason.SeasonImmune,
-                CaptureRules.EvaluatePair(attacker, boat, GardenSeason.Summer));
+                CaptureDenyReason.NotDisharmony,
+                CaptureRules.EvaluatePair(attacker, boat, GardenSeason.Spring));
+        }
+
+        [Fact]
+        public void SummerBoat_CanBeCaptured_IsFalse()
+        {
+            using var _ = new HouseExtrasScope(enabled: true);
+            Assert.False(CaptureRules.CanBeCaptured(PieceType.Boat, GardenSeason.Summer));
+            Assert.True(CaptureRules.CanBeCaptured(PieceType.Boat, GardenSeason.Spring));
         }
 
         [Fact]
@@ -125,22 +133,25 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
-        public void MultipleOrthoEnemies_AllReturned()
+        public void MultipleOrthoClashEnemies_AllReturned()
         {
-            BoardPiece attacker = P(Seat.Host, PieceType.Wheel, 0, 0);
+            // Jasmine clashes with Rose + Orchid; Lily is a harmonic partner (not a target).
+            BoardPiece attacker = P(Seat.Host, PieceType.Jasmine, 0, 0);
             var board = new List<BoardPiece>
             {
                 attacker,
-                P(Seat.Opponent, PieceType.Boat, 1, 0),
-                P(Seat.Opponent, PieceType.Rock, 0, 1),
-                P(Seat.Opponent, PieceType.Jasmine, -1, 0), // same-type? Wheel vs Jasmine = disharmony
+                P(Seat.Opponent, PieceType.Rose, 1, 0),
+                P(Seat.Opponent, PieceType.Orchid, 0, 1),
+                P(Seat.Opponent, PieceType.Lily, -1, 0),
             };
 
             List<CaptureOpportunity> targets = CaptureRules.FindCaptureTargets(
                 attacker, board, GardenSeason.Spring);
 
-            Assert.Equal(3, targets.Count);
-            Assert.Equal(3, targets.Select(t => t.Target.Coordinate).Distinct().Count());
+            Assert.Equal(2, targets.Count);
+            Assert.Equal(2, targets.Select(t => t.Target.Coordinate).Distinct().Count());
+            Assert.Contains(targets, t => t.Target.Type == PieceType.Rose);
+            Assert.Contains(targets, t => t.Target.Type == PieceType.Orchid);
         }
     }
 }
