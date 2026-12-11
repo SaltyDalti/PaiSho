@@ -14,11 +14,20 @@ namespace PaiSho.Board
         /// <summary>
         /// Domain/API (x,z) → stride-20 encoding (center = 189). Piece keys, gates, and
         /// gardens on this board use GridSize-19 indices (MiddleGate = 180). Convert with
-        /// <see cref="BoardCoords.DomainToLiveIndex"/> / <see cref="BoardCoords.LiveIndexToDomain"/>.
+        /// <see cref="DomainToLiveIndex"/> / <see cref="LiveIndexToDomain"/> before crossing
+        /// the Domain ↔ BoardManager boundary — never mix encodings in one predicate.
         /// </summary>
         public static int ToCoordinate(int x, int z) => BoardCoords.ToCoordinate(x, z);
 
         public static GridPos FromCoordinate(int coordinate) => BoardCoords.FromCoordinate(coordinate);
+
+        /// <summary>Domain stride-20 coord → live GridSize-19 piece key (189 → 180 at mid).</summary>
+        public static int DomainToLiveIndex(int domainCoord) =>
+            BoardCoords.DomainToLiveIndex(domainCoord);
+
+        /// <summary>Live GridSize-19 piece key → Domain stride-20 coord (180 → 189 at mid).</summary>
+        public static int LiveIndexToDomain(int liveIndex) =>
+            BoardCoords.LiveIndexToDomain(liveIndex);
 
 
         public const int NorthGate = 332;

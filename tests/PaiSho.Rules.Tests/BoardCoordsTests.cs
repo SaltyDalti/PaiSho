@@ -74,6 +74,62 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
+        public void DomainLegalDiamond_RoundTripsThroughLiveIndex()
+        {
+            // Every Domain garden point must survive Domain→live→Domain without drift.
+            // This is the PR #60 honesty bridge: never drop stride-20 ints onto BoardManager.
+            foreach (int domain in BoardCoords.LegalPoints)
+            {
+                int live = BoardCoords.DomainToLiveIndex(domain);
+                Assert.Equal(domain, BoardCoords.LiveIndexToDomain(live));
+
+                GridPos g = BoardCoords.FromCoordinate(domain);
+                Assert.Equal(BoardCoords.ToLiveIndex(g.X, g.Z), live);
+            }
+        }
+
+        [Fact]
+        public void DomainCenter_IsNotLiveMiddleGateInteger()
+        {
+            // Live painted band for mid row is 171 < i < 189, so Domain center 189 is
+            // not a live piece key. Mixing encodings is a silent miss.
+            Assert.NotEqual(BoardCoords.CenterPortCoordinate, BoardCoords.LiveMiddleGateIndex);
+            Assert.Equal(189, BoardCoords.CenterPortCoordinate);
+            Assert.False(171 < BoardCoords.CenterPortCoordinate && BoardCoords.CenterPortCoordinate < 189);
+            Assert.True(171 < BoardCoords.LiveMiddleGateIndex && BoardCoords.LiveMiddleGateIndex < 189);
+        }
+
+        [Fact]
+        public void OrthoNeighborsOfDomainCenter_MapToLiveCardinalsOfMiddleGate()
+        {
+            var expectedLive = new HashSet<int>
+            {
+                BoardCoords.LiveMiddleGateIndex - BoardCoords.BoardWidth,
+                BoardCoords.LiveMiddleGateIndex + BoardCoords.BoardWidth,
+                BoardCoords.LiveMiddleGateIndex - 1,
+                BoardCoords.LiveMiddleGateIndex + 1,
+            };
+
+            List<int> domainOrtho = BoardCoords.GetOrthogonalNeighbors(BoardCoords.CenterPortCoordinate);
+            Assert.Equal(4, domainOrtho.Count);
+
+            var liveFromDomain = new HashSet<int>();
+            foreach (int domain in domainOrtho)
+                liveFromDomain.Add(BoardCoords.DomainToLiveIndex(domain));
+
+            Assert.Equal(expectedLive, liveFromDomain);
+        }
+
+        [Fact]
+        public void GardenRulesPorts_MatchLiveMiddleGateBridge()
+        {
+            // GardenRules speaks live mid=180 ints; BoardCoords center is Domain 189.
+            Assert.Equal(GardenRules.MiddleGate, BoardCoords.LiveMiddleGateIndex);
+            Assert.True(GardenRules.IsPort(BoardCoords.LiveMiddleGateIndex));
+            Assert.False(GardenRules.IsPort(BoardCoords.CenterPortCoordinate));
+        }
+
+        [Fact]
         public void Neighbors_OfCenter_AreEightLegalPoints()
         {
             List<int> neighbors = BoardCoords.GetNeighbors(BoardCoords.CenterPortCoordinate);
