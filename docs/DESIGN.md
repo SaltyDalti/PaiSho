@@ -41,7 +41,7 @@ The scene and Domain both speak garden Pai Sho, and they already decide differen
 
 Play harmony (`HarmonyManager`, `PieceHarmonyProfiles`) follows `docs/RULES.md`: a harmonic pair of your own flowers on a clear row or column, blocked by gates, knotweed, and tiles that have not awakened. Domain harmony (`HarmonyRules`) is same-type flowers, or a blooming Lotus with any flower, at Chebyshev distance 1, including diagonals. The headless tests lock the Domain rule.
 
-Play placement (`PlacementValidator`) checks side of the board, gardens, ports, accent sites, and hold release for Lotus and Orchid. Domain placement checks phase, the seat’s opening flower (Host Jasmine, Opponent Rose), an empty legal stride-20 point, and reserve in Play. Ports and gardens stay in `PlacementValidator`.
+Play spring placement (`PlacementValidator.CanPlaceDuringSpring`) already delegates to Domain `PlacementRules.Evaluate`: any basic flower, own side, `GardenRules` color (live mid=180 ints). Play-phase flower placement still uses `PieceRules` ports / accent sites / hold release for Lotus and Orchid; Domain Play `Evaluate` only checks empty legal stride-20 point + reserve and does not encode those port rules.
 
 Play capture lands on a clash partner. Domain capture (`CaptureRules`) is orthogonal adjacency plus “types that do not harmonize,” with Summer immunity for Boat and Knotweed. `CanBeDisharmonized` documents Autumn resistance for Rose, Chrysanthemum, and Rhododendron and states that `CaptureManager` does not apply it.
 
@@ -67,6 +67,6 @@ Headless coverage is the xUnit project `tests/PaiSho.Rules.Tests`, which compile
 
 Bring the scene and Domain onto one set of predicates, one behavior at a time, with a headless test for each behavior that `docs/RULES.md` already states: the harmony wheel and clear cardinal lines, placement by port and garden and hold release, capture by landing, and a ring of at least 4 that encloses the mid port. Point the managers at those predicates when the predicate matches the scene, so a rules change has one home.
 
-Keep stride 20 as the Domain and future API encoding, and convert at the board boundary. Leave the live `180` / stride-19 table in place until that conversion has callers and tests. Update the code anchors in `docs/RULES.md` when that file is next edited, so they name `Assets/PaiSho/Runtime` instead of `Assets/Scripts/Engine`.
+Keep stride 20 as the Domain and future API encoding, and convert at the board boundary via `BoardCoords.DomainToLiveIndex` / `LiveIndexToDomain` (mid `189` ↔ `180`). Leave the live `180` / stride-19 table in place until managers call that bridge. Update the code anchors in `docs/RULES.md` when that file is next edited, so they name `Assets/PaiSho/Runtime` instead of `Assets/Scripts/Engine`.
 
 Follow the order already written in `docs/match-lifecycle-api.md`: Domain validates `place` and `move`, a small API persists matches, the Unity client applies snapshots, and realtime transport waits until the async path works. Pass-and-play can stay local. Leave Addressables and a dedicated boot scene until `docs/SHIP.md` is the checklist being protected, not a migration in progress.

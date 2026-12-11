@@ -5,8 +5,9 @@ using PaiSho.Pieces;
 namespace PaiSho.Domain
 {
     /// <summary>
-    /// Deterministic legal-move generation. Occupancy is injected so Unity
-    /// managers and headless tests share the same rules.
+    /// Deterministic legal-move generation for Domain tests and LanHost.
+    /// Live Unity play uses LegalMoveCalculator (RULES.md tables) — not these Domain
+    /// ranges (e.g. Orchid 6, Lily 2+1, Wheel no-jump). Occupancy is injected; no BoardManager.
     /// </summary>
     public static class MovementRules
     {

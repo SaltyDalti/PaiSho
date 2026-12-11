@@ -6,6 +6,10 @@ using Xunit;
 
 namespace PaiSho.Rules.Tests
 {
+    /// <summary>
+    /// Locks Domain MovementRules tables (Orchid 6, Lily 2+1, etc.).
+    /// Live Unity moves use LegalMoveCalculator per docs/RULES.md.
+    /// </summary>
     public class MovementRulesTests
     {
         private static readonly HashSet<int> Empty = new HashSet<int>();

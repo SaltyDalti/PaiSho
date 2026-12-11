@@ -49,6 +49,31 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
+        public void LiveMiddleGate_IsOneEighty_DomainCenter_IsOneEightyNine()
+        {
+            // Same garden (0,0); different integer encodings. Do not drop Domain
+            // coords onto BoardManager without DomainToLiveIndex.
+            Assert.Equal(180, BoardCoords.LiveMiddleGateIndex);
+            Assert.Equal(189, BoardCoords.CenterPortCoordinate);
+            Assert.Equal(180, BoardCoords.ToLiveIndex(0, 0));
+            Assert.Equal(189, BoardCoords.ToCoordinate(0, 0));
+        }
+
+        [Fact]
+        public void DomainAndLive_RoundTrip_AtCenterAndCardinals()
+        {
+            Assert.Equal(180, BoardCoords.DomainToLiveIndex(BoardCoords.CenterPortCoordinate));
+            Assert.Equal(189, BoardCoords.LiveIndexToDomain(BoardCoords.LiveMiddleGateIndex));
+
+            int[] liveCardinals = { 180 - 19, 180 + 19, 180 - 1, 180 + 1 };
+            foreach (int live in liveCardinals)
+            {
+                int domain = BoardCoords.LiveIndexToDomain(live);
+                Assert.Equal(live, BoardCoords.DomainToLiveIndex(domain));
+            }
+        }
+
+        [Fact]
         public void Neighbors_OfCenter_AreEightLegalPoints()
         {
             List<int> neighbors = BoardCoords.GetNeighbors(BoardCoords.CenterPortCoordinate);

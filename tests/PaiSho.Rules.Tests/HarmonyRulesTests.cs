@@ -4,6 +4,10 @@ using Xunit;
 
 namespace PaiSho.Rules.Tests
 {
+    /// <summary>
+    /// Locks Domain HarmonyRules (same-type / Chebyshev-1). Live Unity uses
+    /// PieceHarmonyProfiles + HarmonyManager clear cardinal lines (docs/RULES.md).
+    /// </summary>
     public class HarmonyRulesTests
     {
         [Theory]
@@ -80,8 +84,9 @@ namespace PaiSho.Rules.Tests
             Assert.True(HarmonyRules.IsDisharmony(
                 Seat.Host, Seat.Opponent, PieceType.Jasmine, PieceType.Rose, false, false));
 
-            // Same flower type across seats can "type-harmonize", so not disharmony
-            // (preserves existing CaptureManager / HarmonyManager behavior).
+            // Domain disharmony = opposite seats + !CanHarmonizeTypes (same-type → not disharmony).
+            // Live clash uses PieceHarmonyProfiles.Disharmonic (Jasmine clashes with Rose/Orchid,
+            // not Jasmine↔Jasmine) via HarmonyManager / LegalMoveCalculator — different book.
             Assert.False(HarmonyRules.IsDisharmony(
                 Seat.Host, Seat.Opponent, PieceType.Jasmine, PieceType.Jasmine, false, false));
 

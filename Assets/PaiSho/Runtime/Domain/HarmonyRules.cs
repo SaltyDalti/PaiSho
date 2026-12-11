@@ -4,7 +4,9 @@ using PaiSho.Pieces;
 namespace PaiSho.Domain
 {
     /// <summary>
-    /// Deterministic harmony / disharmony predicates.
+    /// Deterministic harmony / disharmony predicates used by Domain tests and LanHost.
+    /// Live Unity play uses PieceHarmonyProfiles + HarmonyManager (wheel pairs, clear
+    /// cardinal lines) — not these same-type / Chebyshev-1 rules. See docs/DESIGN.md.
     /// Lotus blooming is injected so PotManager stays out of Domain.
     /// </summary>
     public static class HarmonyRules
