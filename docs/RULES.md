@@ -374,18 +374,18 @@ Keep these flagged so we don’t silently drift:
 
 | Topic | Primary files |
 |---|---|
-| Constants | `Assets/Scripts/Engine/Pieces/PieceRules.cs` |
-| Harmony / clash lists | `Assets/Scripts/Engine/Pieces/PieceHarmonyProfiles.cs` |
-| Legal moves / capture | `Assets/Scripts/Engine/Game/LegalMoveCalculator.cs` |
-| Placement | `Assets/Scripts/Engine/Game/PlacementValidator.cs` |
-| Board geometry | `Assets/Scripts/Engine/Board/BoardUtils.cs` |
-| Phases / turns | `Assets/Scripts/Engine/Game/GameManager.cs`, `GameStateManager.cs` |
-| Seasons | `Assets/Scripts/Engine/Game/SeasonManager.cs` |
-| Wilt | `Assets/Scripts/Engine/Board/TileLifecycleManager.cs` |
-| Momentum | `Assets/Scripts/Engine/Game/MomentumManager.cs` |
-| Echo | `Assets/Scripts/Engine/Game/EchoTileManager.cs` |
-| Ring victory | `Assets/Scripts/Engine/Game/HarmonyRingDetector.cs`, `GameEndManager.cs` |
-| Scoring | `Assets/Scripts/Engine/Game/ScoringManager.cs` |
+| Constants | `Assets/PaiSho/Runtime/Pieces/PieceRules.cs` |
+| Harmony / clash lists | `Assets/PaiSho/Runtime/Pieces/PieceHarmonyProfiles.cs` |
+| Legal moves / capture | `Assets/PaiSho/Runtime/Game/LegalMoveCalculator.cs` |
+| Placement | `Assets/PaiSho/Runtime/Game/PlacementValidator.cs` |
+| Board geometry | `Assets/PaiSho/Runtime/Board/BoardUtils.cs` |
+| Phases / turns | `Assets/PaiSho/Runtime/Game/GameManager.cs`, `GameStateManager.cs` |
+| Seasons | `Assets/PaiSho/Runtime/Game/SeasonManager.cs` |
+| Wilt | `Assets/PaiSho/Runtime/Board/TileLifecycleManager.cs` |
+| Momentum | `Assets/PaiSho/Runtime/Game/MomentumManager.cs` |
+| Echo | `Assets/PaiSho/Runtime/Game/EchoTileManager.cs` |
+| Ring victory | `Assets/PaiSho/Runtime/Game/HarmonyRingDetector.cs`, `GameEndManager.cs` |
+| Scoring | `Assets/PaiSho/Runtime/Game/ScoringManager.cs` |
 
 ---
 
