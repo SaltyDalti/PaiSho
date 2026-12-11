@@ -9,12 +9,15 @@ Credit gates for Meshy follow the Project store rulebook (`meshy-visual-rulebook
 ```bash
 cd tools/art-pipeline
 npm install
+npm run build   # cleans .next + exclusive lock (avoids Collecting page data JSON races)
 npm run dev
 ```
 
 Open `http://127.0.0.1:4317`.
 
 Without `GEMINI_API_KEY` / `MESHY_API_KEY`, smoke/briefs/images/Meshy jobs use mock/sample fallbacks (this VM has no secret values).
+
+Do not run two `npm run build` processes against the same checkout at once — Next page-data workers then hit empty manifests (`SyntaxError: Unexpected end of JSON input`). The build script refuses a second concurrent build via `.next-build.lockdir`.
 
 ## API
 
