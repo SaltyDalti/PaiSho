@@ -50,6 +50,8 @@ namespace PaiSho.Game
         private RectTransform toastRect;
         private Vector2 toastRestPosition;
         private CanvasGroup toastGroup;
+        private Image toastBackground;
+        private RectTransform dockRow;
         private CanvasGroup endScreenGroup;
         private CanvasGroup hudCanvasGroup;
         private RectTransform guideSheet;
@@ -87,6 +89,7 @@ namespace PaiSho.Game
         private int lastHostRingThreat = -1;
         private int lastOppRingThreat = -1;
         private int lastHotseatTurnNumber = -1;
+        private Player passScrimSeat = Player.Host;
         private float forfeitArmedUntil;
         private int lastSafeAreaScreenWidth = -1;
         private int lastSafeAreaScreenHeight = -1;
@@ -158,7 +161,20 @@ namespace PaiSho.Game
         {
             ClampRectWidth(metaPill, 420f);
             ClampRectWidth(scorePill, 380f);
-            ClampRectWidth(contextPill, 520f);
+            ClampRectWidth(contextPill, GetContextMaxWidth());
+        }
+
+        private static float GetContextMaxWidth()
+        {
+            // Portrait / narrow: keep the coach strip from spanning the whole garden.
+            float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 1.6f;
+            if (aspect < 0.75f)
+                return 300f;
+            if (aspect < 1.05f)
+                return 360f;
+            if (aspect < 1.35f)
+                return 420f;
+            return 480f;
         }
 
         private static void ClampRectWidth(RectTransform rect, float maxWidth)
@@ -306,20 +322,26 @@ namespace PaiSho.Game
         /// <summary>Anchors the HUD root to the device safe area (notches / rounded corners), plus fixed breathing room.</summary>
         private void ApplySafeArea()
         {
-            if (safeArea == null)
-                return;
-
-            Rect area = Screen.safeArea;
-            float width = Mathf.Max(1f, Screen.width);
-            float height = Mathf.Max(1f, Screen.height);
-
-            safeArea.anchorMin = new Vector2(area.x / width, area.y / height);
-            safeArea.anchorMax = new Vector2((area.x + area.width) / width, (area.y + area.height) / height);
-            safeArea.offsetMin = new Vector2(HudDesignSystem.Safe, HudDesignSystem.Safe);
-            safeArea.offsetMax = new Vector2(-HudDesignSystem.Safe, -HudDesignSystem.Safe);
-
+            HudBuilder.ApplySafeArea(safeArea);
             lastSafeAreaScreenWidth = Screen.width;
             lastSafeAreaScreenHeight = Screen.height;
+            RefreshContextPillLayout();
+        }
+
+        private void RefreshContextPillLayout()
+        {
+            if (contextPill == null)
+                return;
+
+            float maxWidth = GetContextMaxWidth();
+            CapPillWidth(contextPill, maxWidth);
+            Vector2 size = contextPill.sizeDelta;
+            size.x = Mathf.Min(size.x > 0f ? size.x : maxWidth, maxWidth);
+            contextPill.sizeDelta = size;
+            // Sit just above the dock; portrait uses a tighter stack so the host tray stays clear.
+            float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 1.6f;
+            float lift = aspect < 1.05f ? HudDesignSystem.DockHeight + 18f : HudDesignSystem.DockHeight + 28f;
+            contextPill.anchoredPosition = new Vector2(0f, lift);
         }
 
         private void RefreshSafeAreaIfChanged()
@@ -394,16 +416,17 @@ namespace PaiSho.Game
 
         private void BuildContextPill(RectTransform safe)
         {
+            float maxWidth = GetContextMaxWidth();
             contextPill = HudBuilder.CreatePill(
                 safe,
                 "Context",
                 new Vector2(0.5f, 0f),
                 new Vector2(0.5f, 0f),
                 new Vector2(0f, HudDesignSystem.DockHeight + 28f),
-                320f);
+                Mathf.Min(320f, maxWidth));
             // Keep context narrower than MaxDockWidth so it does not dominate the lower garden on phones.
-            contextPill.sizeDelta = new Vector2(520f, HudDesignSystem.PillHeight);
-            CapPillWidth(contextPill, 520f);
+            contextPill.sizeDelta = new Vector2(maxWidth, HudDesignSystem.PillHeight);
+            CapPillWidth(contextPill, maxWidth);
             var fitter = contextPill.GetComponent<ContentSizeFitter>();
             if (fitter != null)
             {
@@ -415,6 +438,7 @@ namespace PaiSho.Game
             contextLine.textWrappingMode = TextWrappingModes.Normal;
             contextLine.overflowMode = TextOverflowModes.Ellipsis;
             RegisterScalableText(contextLine, 16f);
+            RefreshContextPillLayout();
         }
 
         private void BuildDock(RectTransform safe)
@@ -432,11 +456,11 @@ namespace PaiSho.Game
 
             var row = new GameObject("Buttons", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             row.transform.SetParent(dock, false);
-            var rowRt = row.GetComponent<RectTransform>();
-            rowRt.anchorMin = Vector2.zero;
-            rowRt.anchorMax = Vector2.one;
-            rowRt.offsetMin = new Vector2(10f, 6f);
-            rowRt.offsetMax = new Vector2(-10f, -6f);
+            dockRow = row.GetComponent<RectTransform>();
+            dockRow.anchorMin = Vector2.zero;
+            dockRow.anchorMax = Vector2.one;
+            dockRow.offsetMin = new Vector2(10f, 6f);
+            dockRow.offsetMax = new Vector2(-10f, -6f);
 
             var layout = row.GetComponent<HorizontalLayoutGroup>();
             layout.spacing = 8f;
@@ -537,9 +561,10 @@ namespace PaiSho.Game
                 new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f),
                 new Vector2(0f, -HudDesignSystem.PillHeight - 28f),
-                new Vector2(640f, 72f));
+                new Vector2(680f, 88f));
 
-            HudBuilder.AddSlicedImage(toast, HudDesignSystem.PanelSprite, new Color(0.28f, 0.1f, 0.12f, 0.96f));
+            toastBackground = HudBuilder.AddSlicedImage(
+                toast, HudDesignSystem.PanelSprite, new Color(0.28f, 0.1f, 0.12f, 0.96f));
             toastGroup = toast.gameObject.AddComponent<CanvasGroup>();
             toastGroup.alpha = 0f;
             toastGroup.blocksRaycasts = false;
@@ -547,12 +572,12 @@ namespace PaiSho.Game
             toastRestPosition = toast.anchoredPosition;
 
             var label = HudBuilder.CreateRect(toast, "Label", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            label.offsetMin = new Vector2(20f, 12f);
-            label.offsetMax = new Vector2(-20f, -12f);
-            toastLine = HudBuilder.CreateText(label, "", 18f, FontStyles.Bold, HudDesignSystem.TextPrimary, TextAlignmentOptions.Center);
+            label.offsetMin = new Vector2(22f, 14f);
+            label.offsetMax = new Vector2(-22f, -14f);
+            toastLine = HudBuilder.CreateText(label, "", 19f, FontStyles.Bold, HudDesignSystem.TextPrimary, TextAlignmentOptions.Center);
             toastLine.textWrappingMode = TextWrappingModes.Normal;
             toastLine.overflowMode = TextOverflowModes.Ellipsis;
-            RegisterScalableText(toastLine, 18f);
+            RegisterScalableText(toastLine, 19f);
         }
 
         private void BuildSheets(RectTransform safe)
@@ -831,7 +856,7 @@ namespace PaiSho.Game
             var handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
             handle.transform.SetParent(handleArea.transform, false);
             var handleRt = handle.GetComponent<RectTransform>();
-            handleRt.sizeDelta = new Vector2(16f, 16f);
+            handleRt.sizeDelta = new Vector2(HudDesignSystem.TouchMin, HudDesignSystem.TouchMin);
             handle.GetComponent<Image>().color = HudDesignSystem.TextPrimary;
             slider.handleRect = handleRt;
             slider.targetGraphic = handle.GetComponent<Image>();
@@ -924,6 +949,7 @@ namespace PaiSho.Game
             if (passScrimSheet == null)
                 return;
 
+            passScrimSeat = upcomingPlayer;
             string who = upcomingPlayer == Player.Host ? "Host" : "Opponent";
             passScrimText.text = $"Pass the device\n\n{who}'s turn";
             passScrimSheet.gameObject.SetActive(true);
@@ -938,9 +964,9 @@ namespace PaiSho.Game
             passScrimSheet.gameObject.SetActive(false);
             IsPassScrimShowing = false;
 
-            // After "I'm ready", face the seat that now holds the device (snap — don't lose the yaw in a cinematic).
-            if (GameManager.Instance != null)
-                BoardCameraController.Active?.FacePlayerSeat(GameManager.Instance.GetCurrentPlayer(), animate: false);
+            // After "I'm ready", yaw to the seat captured when the scrim opened
+            // (Host 0° / Opponent 180°) — snap so Reduce Motion and cinematics cannot skip it.
+            BoardCameraController.Active?.FacePlayerSeat(passScrimSeat, animate: false);
         }
 
         private void MaybeShowHotseatScrim(Player current, int turn)
@@ -977,6 +1003,22 @@ namespace PaiSho.Game
             {
                 if (entry.text != null)
                     entry.text.fontSize = entry.baseSize * scale;
+            }
+
+            // Grow dock tap targets with Larger HUD so Menu/Pass labels stay usable.
+            if (dockRow != null)
+            {
+                float width = larger ? 112f : 96f;
+                float height = Mathf.Max(HudDesignSystem.DockHeight - 10f, HudDesignSystem.TouchMin) * (larger ? 1.1f : 1f);
+                foreach (var layout in dockRow.GetComponentsInChildren<LayoutElement>(true))
+                {
+                    if (layout.transform.parent != dockRow)
+                        continue;
+                    layout.preferredWidth = width;
+                    layout.minWidth = Mathf.Max(84f, width - 12f);
+                    layout.preferredHeight = height;
+                    layout.minHeight = height;
+                }
             }
 
             lastAppliedLargerHudType = larger;
@@ -1229,6 +1271,12 @@ namespace PaiSho.Game
 
             toastLine.text = message;
             toastGroup.alpha = GameplayFeedback.GetDisplayAlpha();
+            if (toastBackground != null)
+            {
+                toastBackground.color = GameplayFeedback.IsErrorActive
+                    ? new Color(0.42f, 0.08f, 0.12f, 0.98f)
+                    : new Color(0.28f, 0.1f, 0.12f, 0.96f);
+            }
 
             if (toastRect == null)
                 return;
@@ -1341,7 +1389,19 @@ namespace PaiSho.Game
         {
             // Surface illegal-move / confirm reasons on the dock context, not only the toast.
             if (GameplayFeedback.TryGetMessage(out string feedback))
+            {
+                if (instance != null && instance.contextLine != null)
+                {
+                    instance.contextLine.color = GameplayFeedback.IsErrorActive
+                        ? HudDesignSystem.Danger
+                        : HudDesignSystem.TextSecondary;
+                }
+
                 return feedback;
+            }
+
+            if (instance != null && instance.contextLine != null)
+                instance.contextLine.color = HudDesignSystem.TextSecondary;
 
             bool houseExtras = MatchRules.HouseExtrasEnabled;
 

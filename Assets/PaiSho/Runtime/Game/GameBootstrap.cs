@@ -122,8 +122,8 @@ namespace PaiSho.Game
             DebugLogger.Log("--- New match ---");
             DebugLogger.Log(
                 GameSession.AiEnabled
-                    ? "Pai Sho ready. Spring: random flower draws - place on your side. Opponent is AI."
-                    : "Pai Sho ready. Hotseat: both players share this device.");
+                    ? "Harmonic Journey ready. Spring: random flower draws - place on your side. Opponent is AI."
+                    : "Harmonic Journey ready. Hotseat: both players share this device.");
             AiController.Instance?.TryPlayTurn();
         }
 
@@ -248,6 +248,13 @@ namespace PaiSho.Game
                 controller = camera.gameObject.AddComponent<BoardCameraController>();
 
             GameplayCameraFraming.ApplyTo(controller, camera, layout);
+
+            // Hotseat (and Host-vs-AI): face the seat that holds the device from match start,
+            // not only after the first Pass-the-device handoff.
+            Player seat = GameManager.Instance != null
+                ? GameManager.Instance.GetCurrentPlayer()
+                : Player.Host;
+            controller.FacePlayerSeat(seat, animate: false);
         }
 
         private static void EnsureManager<T>() where T : Component

@@ -41,6 +41,7 @@ namespace PaiSho.Game
         private Quaternion dragTargetRotation;
         private int? hoverCoordinate;
         private DragPiecePolish trayDragPolish;
+        private float nextTrayRootCheckTime;
 
         public bool IsDragging => activeDrag != null || isSnappingBack;
 
@@ -69,6 +70,30 @@ namespace PaiSho.Game
         {
             if (Instance == this)
                 Instance = null;
+        }
+
+        /// <summary>
+        /// Avoid per-frame prefab restore walks when both racks are already live with baked slots.
+        /// Force on Refresh / match setup so trays still recover after board reload.
+        /// </summary>
+        private void EnsureTrayRootsIfNeeded(bool force = false)
+        {
+            bool hostLive = IsHealthyTrayRoot(hostTray.Root, GameBoardSetup.HostTrayName);
+            bool oppLive = IsHealthyTrayRoot(opponentTray.Root, GameBoardSetup.OpponentTrayName);
+            if (!force && hostLive && oppLive && Time.unscaledTime < nextTrayRootCheckTime)
+                return;
+
+            EnsureTrayRoots();
+            nextTrayRootCheckTime = Time.unscaledTime + 0.75f;
+        }
+
+        private static bool IsHealthyTrayRoot(Transform root, string expectedName)
+        {
+            return root != null
+                && root.name == expectedName
+                && root.gameObject.activeInHierarchy
+                && root.gameObject.scene.IsValid()
+                && GameBoardSetup.HasBakedSlotMarkers(root);
         }
 
         private void EnsureTrayRoots()
@@ -234,7 +259,7 @@ namespace PaiSho.Game
                 // (dock would stick on "Release to place from your rack.").
                 if (activeDrag != null || isSnappingBack)
                     CancelDrag();
-                EnsureTrayRoots();
+                EnsureTrayRootsIfNeeded();
                 RefreshTrayVisibility(hostTray);
                 RefreshTrayVisibility(opponentTray);
                 return;
@@ -248,7 +273,7 @@ namespace PaiSho.Game
                 return;
 #endif
 
-            EnsureTrayRoots();
+            EnsureTrayRootsIfNeeded();
             RefreshTrayVisibility(hostTray);
             RefreshTrayVisibility(opponentTray);
 
@@ -277,7 +302,7 @@ namespace PaiSho.Game
             if (Instance != this)
                 return;
 
-            EnsureTrayRoots();
+            EnsureTrayRootsIfNeeded(force: true);
             CancelDrag();
 
             if (layout == null)
@@ -963,7 +988,7 @@ namespace PaiSho.Game
             }
 
             if (!resolved)
-                GameplayFeedback.Show("Release on a blue marker.");
+                GameplayFeedback.ShowError("Release on a blue marker.");
 
             PieceFeedbackManager.Instance?.PlayClick();
             StartSnapBack(handle);

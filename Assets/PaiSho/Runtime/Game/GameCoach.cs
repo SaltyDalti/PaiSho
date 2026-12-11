@@ -58,7 +58,8 @@ namespace PaiSho.Game
             if (!IsHuman(player) || !TryConsume(SpringPlaceKey))
                 return;
 
-            GameplayFeedback.Show("Tip: tap a glowing spot on your side of the board to place your Spring flower.", 5.5f);
+            // Keep tips short so they don't fight tray drag / illegal banners (Phase A U3).
+            GameplayFeedback.Show("Tip: tap a glowing spot on your side to place your Spring flower.", 3.2f);
         }
 
         private void NotifyPlayPhaseStarted(Player player)
@@ -67,8 +68,8 @@ namespace PaiSho.Game
                 return;
 
             GameplayFeedback.Show(
-                "Tip: drag tiles from your rack onto a lit space, or place basic flowers through their matching port.",
-                5.5f);
+                "Tip: drag from your rack onto a lit space, or enter basic flowers through their port.",
+                3.2f);
         }
 
         private void NotifyHarmonyFormed(Player player)
@@ -77,8 +78,8 @@ namespace PaiSho.Game
                 return;
 
             GameplayFeedback.Show(
-                "Tip: gold lines are Harmony — close a ring of them around Mid to win.",
-                5.5f);
+                "Tip: gold lines are Harmony — close a ring around Mid to win.",
+                3.2f);
         }
 
         private void NotifyWiltRisk(Player player)
@@ -87,8 +88,8 @@ namespace PaiSho.Game
                 return;
 
             GameplayFeedback.Show(
-                "Tip: idle tiles wilt over time. Spend a Momentum token to Revive or Freeze one from the dock.",
-                5.5f);
+                "Tip: idle tiles wilt — Revive or Freeze one with Momentum.",
+                3.2f);
         }
 
         private void NotifyFirstMomentum(Player player)
@@ -97,8 +98,8 @@ namespace PaiSho.Game
                 return;
 
             GameplayFeedback.Show(
-                "Tip: Momentum lets you move again this turn, or Revive / Freeze a tile from the dock.",
-                5.5f);
+                "Tip: Momentum lets you move again, or Revive / Freeze from the dock.",
+                3.2f);
         }
 
         private static bool HasWiltedTile(Player player)
