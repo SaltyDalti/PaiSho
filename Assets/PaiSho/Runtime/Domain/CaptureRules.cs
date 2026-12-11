@@ -26,8 +26,9 @@ namespace PaiSho.Domain
     }
 
     /// <summary>
-    /// Domain/LanHost capture targeting: orthogonal disharmony adjacency + season immunity.
-    /// Live Unity capture is landing-only (LegalMoveCalculator.CanCapture + CaptureManager).
+    /// Domain/LanHost capture targeting: orthogonal clash-list adjacency + season immunity.
+    /// Type pairs come from <see cref="HarmonyWheel"/> (same as live). Geometry is still
+    /// adjacent-only — live Unity capture is landing-only (LegalMoveCalculator + CaptureManager).
     /// Adjacent clash does not capture in RULES.md / the GamePlay scene.
     /// </summary>
     public static class CaptureRules

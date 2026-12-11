@@ -4,10 +4,10 @@ using PaiSho.Pieces;
 namespace PaiSho.Domain
 {
     /// <summary>
-    /// Deterministic harmony / disharmony predicates used by Domain tests and LanHost.
-    /// Live Unity play uses PieceHarmonyProfiles + HarmonyManager (wheel pairs, clear
-    /// cardinal lines) — not these same-type / Chebyshev-1 rules. See docs/DESIGN.md.
-    /// Lotus blooming is injected so PotManager stays out of Domain.
+    /// Harmony / disharmony predicates. Type pairs follow live RULES.md wheel via
+    /// <see cref="HarmonyWheel"/>. Geometry for <see cref="IsHarmony"/> is still
+    /// Chebyshev distance 1 (Domain/LanHost); live Unity uses clear cardinal LoS
+    /// in HarmonyManager — that wire is a later slice. See docs/DESIGN.md.
     /// </summary>
     public static class HarmonyRules
     {
@@ -23,7 +23,8 @@ namespace PaiSho.Domain
 
         /// <summary>
         /// Type-level harmonization (no ownership/distance).
-        /// Same flower types harmonize; blooming Lotus harmonizes with any flower.
+        /// Wheel pairs from <see cref="HarmonyWheel"/>; blooming Lotus with any flower
+        /// (matches live Piece.CanHarmonizeWith). Orchid never forms harmony.
         /// </summary>
         public static bool CanHarmonizeTypes(
             PieceType typeA,
@@ -31,16 +32,21 @@ namespace PaiSho.Domain
             bool lotusABlooming,
             bool lotusBBlooming)
         {
+            // Blooming Lotus first — live Piece.CanHarmonizeWith includes Orchid via IsFlower.
             if (typeA == PieceType.Lotus && lotusABlooming && PieceTraits.IsFlower(typeB))
                 return true;
             if (typeB == PieceType.Lotus && lotusBBlooming && PieceTraits.IsFlower(typeA))
                 return true;
 
-            return typeA == typeB && PieceTraits.IsFlower(typeA) && PieceTraits.IsFlower(typeB);
+            if (!PieceTraits.CanFormHarmony(typeA) || !PieceTraits.CanFormHarmony(typeB))
+                return false;
+
+            return HarmonyWheel.AreHarmonic(typeA, typeB);
         }
 
         /// <summary>
-        /// Same seat, compatible types, Chebyshev distance exactly 1 (ortho or diagonal).
+        /// Same seat, wheel-compatible types, Chebyshev distance exactly 1 (ortho or diagonal).
+        /// Live play still uses unlimited clear row/column — geometry not converged yet.
         /// </summary>
         public static bool IsHarmony(
             Seat seatA,
@@ -62,8 +68,10 @@ namespace PaiSho.Domain
         }
 
         /// <summary>
-        /// Opposite seats and types that cannot harmonize.
-        /// Distance is the caller's responsibility (CaptureManager already filters adjacency).
+        /// Opposite seats and clash-list partners (<see cref="HarmonyWheel.AreClashPartners"/>).
+        /// Matches live landing-capture type check (Disharmonic contains), not the stricter
+        /// HarmonyManager gate that also requires CanFormDisharmony on both pieces.
+        /// Distance remains the caller's responsibility.
         /// </summary>
         public static bool IsDisharmony(
             Seat seatA,
@@ -76,7 +84,13 @@ namespace PaiSho.Domain
             if (seatA == seatB)
                 return false;
 
-            return !CanHarmonizeTypes(typeA, typeB, lotusABlooming, lotusBBlooming);
+            // Blooming Lotus does not clash with flowers (live Piece blooming path / empty Lotus clash list).
+            if (typeA == PieceType.Lotus && lotusABlooming && PieceTraits.IsFlower(typeB))
+                return false;
+            if (typeB == PieceType.Lotus && lotusBBlooming && PieceTraits.IsFlower(typeA))
+                return false;
+
+            return HarmonyWheel.AreClashPartners(typeA, typeB);
         }
     }
 }
