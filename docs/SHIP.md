@@ -72,7 +72,7 @@ Addressables changes bake pipelines, first-load latency, and editor workflows. G
 
 - [ ] Editor smoke below for **Hotseat** and **vs Computer** (mandatory for gameplay/visual PRs)
 - [ ] Confirm self-play digests show Host/Opponent winners (not Incomplete) after rings
-- [ ] Audio mute / volume from title Settings
+- [ ] Audio mute / Sound slider from title Settings (SFX via AudioListener; no music bed yet)
 - [ ] Mobile touch: drag place, drag move, End Turn (Echo chooser only when house extras on)
 - [ ] Build Readiness validator (`Pai Sho → Build Readiness` if present)
 - [ ] `.gitignore` excludes `Logs/`, Library, local digests

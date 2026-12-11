@@ -745,7 +745,8 @@ namespace PaiSho.Game
             scroll.scrollSensitivity = 24f;
 
             AddMenuToggleRow(listGo.transform, "Mute", () => GameSession.Muted ? "On" : "Off", () => GameSession.Muted = !GameSession.Muted);
-            AddMenuSliderRow(listGo.transform, "Volume");
+            // MasterVolume gates AudioListener (piece / UI SFX). No music bed ships yet — label as Sound.
+            AddMenuSliderRow(listGo.transform, "Sound");
             AddMenuToggleRow(listGo.transform, "Colorblind Assist", () => GameSession.ColorblindAssist ? "On" : "Off", () => GameSession.ColorblindAssist = !GameSession.ColorblindAssist);
             AddMenuToggleRow(listGo.transform, "Reduce Motion", () => GameSession.ReduceMotion ? "On" : "Off", () => GameSession.ReduceMotion = !GameSession.ReduceMotion);
             AddMenuToggleRow(listGo.transform, "Larger HUD Text", () => GameSession.LargerHudType ? "On" : "Off", () => GameSession.LargerHudType = !GameSession.LargerHudType);
