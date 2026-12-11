@@ -96,7 +96,9 @@ Portrait lock + Android/iOS IL2CPP are set; Android safe-area respectful (`andro
 
 Unity Engine 6 ships its own engine privacy reasons separately. Camera / mic / location usage strings stay empty until a feature needs them. Re-audit this file when adding analytics, IDFA, or new file-timestamp / disk-space / boot-time calls.
 
-**Still waits (do not invent):** Play keystore, branded icons, store version triad.
+**App icons (placeholders):** `Assets/PaiSho/Art/Icons/` — cream/coral ceramic 1024 master + Android adaptive BG/FG, wired into iOS/Android `PlayerSettings` (and default icon). See that folder’s `README.md` for Dalton’s one-time Editor confirm after import. tvOS slots left empty on purpose.
+
+**Still waits (do not invent):** Play keystore, store version triad.
 
 ---
 
