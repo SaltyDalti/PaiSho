@@ -108,6 +108,8 @@ Portrait lock + Android/iOS IL2CPP are set; Android safe-area respectful (`andro
 
 **Store identity (Apple Individual):** `companyName` **Dalton Stout**; `productName` **Harmonic Journey**; iOS/Android/Standalone `applicationIdentifier` `com.daltonstout.HarmonicJourney`; `appleDeveloperTeamID` `8G35D8Z9KP` (Individual — no LLC). Confirmed from Sarasol Xcode (HJ-120).
 
+**Export compliance (App Store Connect):** Unity 6 has **no** `ITSAppUsesNonExemptEncryption` (or equivalent) key in `ProjectSettings/ProjectSettings.asset`. Harmonic Journey uses only standard HTTPS / OS crypto (`UnityWebRequest` / NSURLSession — exempt); Runtime grep found no custom crypto libraries. `Assets/PaiSho/Editor/IosExportComplianceBuildStep.cs` writes `ITSAppUsesNonExemptEncryption` = **false** into the generated iOS `Info.plist` after each iOS player build so TestFlight uploads are not blocked by the compliance prompt every binary. **Revisit and flip/remove that pin if custom encryption is added.**
+
 **iOS Privacy Manifest (scaffolding):** `Assets/Plugins/iOS/PrivacyInfo.xcprivacy` is the app-owned Apple privacy manifest (iOS plugin only). It declares **no tracking**, empty collected-data types, and only Required Reason APIs used by player-build game code:
 
 | Category | Reason | Game usage |
