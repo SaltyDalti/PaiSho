@@ -1209,6 +1209,9 @@ namespace PaiSho
 
             foreach (Renderer renderer in renderers)
             {
+                if (renderer == null || IsGardenClassAssistTransform(renderer.transform))
+                    continue;
+
                 Bounds world = renderer.bounds;
                 Vector3 center = world.center;
                 Vector3 extents = world.extents;
@@ -1227,6 +1230,9 @@ namespace PaiSho
                     }
                 }
             }
+
+            if (float.IsInfinity(min.x))
+                return false;
 
             localBounds = new Bounds((min + max) * 0.5f, max - min);
             return localBounds.size.sqrMagnitude > 0.0000001f;
@@ -1368,7 +1374,7 @@ namespace PaiSho
             float maxDiameter = 0f;
             foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>(true))
             {
-                if (filter.sharedMesh == null)
+                if (filter.sharedMesh == null || IsGardenClassAssistTransform(filter.transform))
                     continue;
 
                 Vector3 meshSize = filter.sharedMesh.bounds.size;
@@ -1383,14 +1389,27 @@ namespace PaiSho
                 return maxDiameter;
 
             var renderers = root.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0)
+            Bounds? bounds = null;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null || IsGardenClassAssistTransform(renderer.transform))
+                    continue;
+
+                if (bounds == null)
+                    bounds = renderer.bounds;
+                else
+                {
+                    Bounds b = bounds.Value;
+                    b.Encapsulate(renderer.bounds);
+                    bounds = b;
+                }
+            }
+
+            if (bounds == null)
                 return 0f;
 
-            Bounds bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++)
-                bounds.Encapsulate(renderers[i].bounds);
-
-            return Mathf.Max(bounds.size.x, bounds.size.z);
+            return Mathf.Max(bounds.Value.size.x, bounds.Value.size.z);
         }
 
         public static void FitPrefabToCellSpacing(GameObject root, float cellSpacing, bool alignBottomToSurface = true)
@@ -1534,6 +1553,202 @@ namespace PaiSho
 
             NormalizeFlowerInlayNames(root);
             PieceMaterialUtility.EnsureFlowerFacesVisible(root);
+        }
+
+        public const string GardenClassAssistRootName = "GardenClassAssist";
+
+        /// <summary>
+        /// Colorblind Assist: stamp a non-hue garden-class cue (rim / badge) on the disc.
+        /// Keeps #F4F0EA / #9E4A38 ceramic language; layers pattern on top only when Assist is on.
+        /// </summary>
+        public static void ApplyGardenClassAssistOverlay(GameObject root, PieceType type)
+        {
+            if (root == null)
+                return;
+
+            ClearGardenClassAssistOverlay(root);
+            if (!GameSession.ColorblindAssist)
+                return;
+
+            GardenClassAssistMark mark = GardenDiscColors.AssistMarkFor(type);
+            if (mark == GardenClassAssistMark.None)
+                return;
+
+            if (!TryMeasureVisualBoundsLocal(root, out Bounds localBounds))
+            {
+                float fallback = GetTileDiameter(0.42f);
+                localBounds = new Bounds(
+                    new Vector3(0f, fallback * 0.12f, 0f),
+                    new Vector3(fallback, fallback * 0.24f, fallback));
+            }
+
+            float footprint = Mathf.Max(localBounds.size.x, localBounds.size.z);
+            if (footprint < 0.01f)
+                footprint = 0.42f;
+
+            float topY = localBounds.max.y + footprint * 0.012f;
+            Color ink = mark == GardenClassAssistMark.DiamondBadge
+                ? Hex("#F4F0EA")
+                : Hex("#2A221C");
+
+            var assist = new GameObject(GardenClassAssistRootName);
+            assist.transform.SetParent(root.transform, false);
+            assist.transform.localPosition = Vector3.zero;
+            assist.transform.localRotation = Quaternion.identity;
+            assist.transform.localScale = Vector3.one;
+
+            switch (mark)
+            {
+                case GardenClassAssistMark.OpenRing:
+                    BuildOpenRingAssist(assist.transform, footprint, topY, ink);
+                    break;
+                case GardenClassAssistMark.HashBars:
+                    BuildHashBarsAssist(assist.transform, footprint, topY, ink);
+                    break;
+                case GardenClassAssistMark.SquareBadge:
+                    BuildSquareBadgeAssist(assist.transform, footprint, topY, ink);
+                    break;
+                case GardenClassAssistMark.DiamondBadge:
+                    BuildDiamondBadgeAssist(assist.transform, footprint, topY, ink);
+                    break;
+            }
+        }
+
+        /// <summary>Re-apply assist overlays on every live piece (board + trays + pots).</summary>
+        public static void RefreshAllGardenClassAssistOverlays()
+        {
+            Piece[] pieces = Object.FindObjectsByType<Piece>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                Piece piece = pieces[i];
+                if (piece == null)
+                    continue;
+                ApplyGardenClassAssistOverlay(piece.gameObject, piece.Type);
+            }
+        }
+
+        public static void ClearGardenClassAssistOverlay(GameObject root)
+        {
+            if (root == null)
+                return;
+
+            // Collect first — Destroy mid-enumeration is unsafe; trays may nest assist roots.
+            var doomed = new System.Collections.Generic.List<GameObject>();
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (child == null || child == root.transform)
+                    continue;
+                if (child.name != GardenClassAssistRootName)
+                    continue;
+                doomed.Add(child.gameObject);
+            }
+
+            for (int i = 0; i < doomed.Count; i++)
+            {
+                if (doomed[i] != null)
+                    Object.DestroyImmediate(doomed[i]);
+            }
+        }
+
+        private static bool IsGardenClassAssistTransform(Transform transform)
+        {
+            if (transform == null)
+                return false;
+
+            Transform current = transform;
+            while (current != null)
+            {
+                if (current.name == GardenClassAssistRootName)
+                    return true;
+                current = current.parent;
+            }
+
+            return false;
+        }
+
+        private static void BuildOpenRingAssist(Transform parent, float footprint, float topY, Color ink)
+        {
+            // Open ring = six short rim segments (continuous class, not filled badge).
+            const int segments = 6;
+            float radius = footprint * 0.42f;
+            float barLen = footprint * 0.16f;
+            float thick = footprint * 0.028f;
+            float height = footprint * 0.02f;
+
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = i * Mathf.PI * 2f / segments;
+                var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                bar.name = $"ClassRim{i}";
+                bar.transform.SetParent(parent, false);
+                bar.transform.localPosition = new Vector3(
+                    Mathf.Sin(angle) * radius,
+                    topY,
+                    Mathf.Cos(angle) * radius);
+                bar.transform.localRotation = Quaternion.Euler(0f, angle * Mathf.Rad2Deg, 0f);
+                bar.transform.localScale = new Vector3(thick, height, barLen);
+                DestroyCollider(bar);
+                ApplyAssistInk(bar.GetComponent<Renderer>(), ink);
+            }
+        }
+
+        private static void BuildHashBarsAssist(Transform parent, float footprint, float topY, Color ink)
+        {
+            // Three parallel hash ticks on the rim — red garden without relying on terracotta hue.
+            float radius = footprint * 0.40f;
+            float barLen = footprint * 0.18f;
+            float thick = footprint * 0.032f;
+            float height = footprint * 0.022f;
+            float spacing = footprint * 0.09f;
+
+            for (int i = -1; i <= 1; i++)
+            {
+                var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                bar.name = $"ClassHash{i + 1}";
+                bar.transform.SetParent(parent, false);
+                bar.transform.localPosition = new Vector3(i * spacing, topY, radius);
+                bar.transform.localRotation = Quaternion.Euler(0f, 0f, 0f);
+                bar.transform.localScale = new Vector3(thick, height, barLen);
+                DestroyCollider(bar);
+                ApplyAssistInk(bar.GetComponent<Renderer>(), ink);
+            }
+        }
+
+        private static void BuildSquareBadgeAssist(Transform parent, float footprint, float topY, Color ink)
+        {
+            float size = footprint * 0.12f;
+            float radius = footprint * 0.38f;
+            var badge = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            badge.name = "ClassSquare";
+            badge.transform.SetParent(parent, false);
+            badge.transform.localPosition = new Vector3(radius * 0.72f, topY, radius * 0.72f);
+            badge.transform.localScale = new Vector3(size, footprint * 0.02f, size);
+            DestroyCollider(badge);
+            ApplyAssistInk(badge.GetComponent<Renderer>(), ink);
+        }
+
+        private static void BuildDiamondBadgeAssist(Transform parent, float footprint, float topY, Color ink)
+        {
+            float size = footprint * 0.13f;
+            float radius = footprint * 0.38f;
+            var badge = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            badge.name = "ClassDiamond";
+            badge.transform.SetParent(parent, false);
+            badge.transform.localPosition = new Vector3(radius * 0.72f, topY, radius * 0.72f);
+            badge.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            badge.transform.localScale = new Vector3(size, footprint * 0.02f, size);
+            DestroyCollider(badge);
+            ApplyAssistInk(badge.GetComponent<Renderer>(), ink);
+        }
+
+        private static void ApplyAssistInk(Renderer renderer, Color ink)
+        {
+            if (renderer == null)
+                return;
+
+            // Unlit value channel so marks survive lighting and deuteranopia.
+            ApplyBrightColor(renderer, ink, unlit: true);
+            SetRenderQueue(renderer, 3010);
         }
 
         /// <summary>True for engraved flower/inlay renderers on prefab or procedural tiles.</summary>
@@ -1703,6 +1918,9 @@ namespace PaiSho
             cosmetics.transform.localPosition = Vector3.zero;
             float topY = baseHeight + capHeight;
             AddTypeMarker(cosmetics.transform, type, footprint, topY, flowerColor);
+
+            // Procedural fallback tiles get the same Assist stamp as prefab discs.
+            ApplyGardenClassAssistOverlay(root.gameObject, type);
         }
 
         private static bool IsLightFlowerColor(Color color)

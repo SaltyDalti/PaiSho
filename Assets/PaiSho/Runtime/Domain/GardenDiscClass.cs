@@ -16,6 +16,23 @@ namespace PaiSho.Domain
     }
 
     /// <summary>
+    /// Non-hue Colorblind Assist stamp for garden class (rim / badge pattern).
+    /// Shape + value, never red-vs-cream hue alone.
+    /// </summary>
+    public enum GardenClassAssistMark
+    {
+        None,
+        /// <summary>White / serene — open continuous rim ring.</summary>
+        OpenRing,
+        /// <summary>Red garden — radial hash bars on the rim.</summary>
+        HashBars,
+        /// <summary>Accents — small square edge badge.</summary>
+        SquareBadge,
+        /// <summary>Orchid aggressor — diamond edge badge.</summary>
+        DiamondBadge
+    }
+
+    /// <summary>
     /// Pure disc-color contract so runtime tint can hold after WebGL/ASTC compression
     /// without Meshy-authored albedos. Presentation maps these hexes to Unity colors.
     /// </summary>
@@ -62,6 +79,24 @@ namespace PaiSho.Domain
                 GardenDiscClass.SpecialSerene => SpecialSereneHex,
                 GardenDiscClass.SpecialAggressor => SpecialAggressorHex,
                 _ => AccentNeutralHex
+            };
+        }
+
+        /// <summary>
+        /// Colorblind Assist non-hue stamp for a garden class. Pure mapping for tests.
+        /// </summary>
+        public static GardenClassAssistMark AssistMarkFor(PieceType type) =>
+            AssistMarkFor(ClassFor(type));
+
+        public static GardenClassAssistMark AssistMarkFor(GardenDiscClass gardenClass)
+        {
+            return gardenClass switch
+            {
+                GardenDiscClass.White or GardenDiscClass.SpecialSerene => GardenClassAssistMark.OpenRing,
+                GardenDiscClass.Red => GardenClassAssistMark.HashBars,
+                GardenDiscClass.SpecialAggressor => GardenClassAssistMark.DiamondBadge,
+                GardenDiscClass.AccentNeutral => GardenClassAssistMark.SquareBadge,
+                _ => GardenClassAssistMark.None
             };
         }
 
