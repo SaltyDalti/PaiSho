@@ -247,11 +247,12 @@ namespace PaiSho.Game
             muteLabel = PlaceToggleRow(settingsPanel, "Mute", () => GameSession.Muted ? "On" : "Off", ref y, buttonHeight, gap,
                 () => GameSession.Muted = !GameSession.Muted);
 
-            AddCenteredLabel(settingsPanel, "VolumeLabel", "Volume", 15f, FontStyles.Normal,
+            // MasterVolume gates AudioListener (piece / UI SFX). No music bed ships yet — label as Sound.
+            AddCenteredLabel(settingsPanel, "SoundLabel", "Sound", 15f, FontStyles.Normal,
                 HudDesignSystem.TextSecondary, new Vector2(0f, y - 0.045f), new Vector2(1f, y));
             y -= 0.045f + gap;
 
-            var sliderGo = new GameObject("VolumeSlider", typeof(RectTransform), typeof(Slider));
+            var sliderGo = new GameObject("SoundSlider", typeof(RectTransform), typeof(Slider));
             sliderGo.transform.SetParent(settingsPanel, false);
             var sRt = sliderGo.GetComponent<RectTransform>();
             sRt.anchorMin = new Vector2(0.12f, y - buttonHeight);
