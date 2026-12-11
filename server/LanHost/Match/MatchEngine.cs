@@ -246,6 +246,7 @@ public sealed class MatchEngine
                     .Select(p => (p.Id, p.Type, p.Coordinate))
                     .ToList(),
                 IsOccupiedUnlocked,
+                _playTurnsFinished[_currentSeat] >= TurnsBeforeHoldRelease,
                 _rng);
 
             MoveOutcome step;
@@ -286,7 +287,8 @@ public sealed class MatchEngine
 
         int toCoord = action.ToCoord.Value;
         bool hasReserve = HasTileAvailableUnlocked(seat, type);
-        var intent = new PlacementIntent(_phase, seat, type, toCoord, hasReserve);
+        bool unlocked = _playTurnsFinished[seat] >= TurnsBeforeHoldRelease;
+        var intent = new PlacementIntent(_phase, seat, type, toCoord, hasReserve, unlocked);
         PlacementResult result = PlacementRules.Evaluate(intent, IsOccupiedUnlocked);
         if (!result.IsAllowed)
             return MoveOutcome.Fail("422", $"illegal_action:{result.Reason}", _version);
@@ -640,6 +642,7 @@ public sealed class MatchEngine
             {
                 legalCoords = new List<int>();
                 legalMoves = new Dictionary<string, List<int>>();
+                bool unlocked = _playTurnsFinished[_currentSeat] >= TurnsBeforeHoldRelease;
                 foreach (PieceType type in _hand[_currentSeat].Distinct())
                 {
                     foreach (int coord in BoardCoords.LegalPoints)
@@ -649,12 +652,11 @@ public sealed class MatchEngine
                             _currentSeat,
                             type,
                             coord,
-                            hasReserveAvailable: true);
+                            hasReserveAvailable: true,
+                            specialTilesUnlocked: unlocked);
                         if (PlacementRules.Evaluate(intent, IsOccupiedUnlocked).IsAllowed
                             && !legalCoords.Contains(coord))
                         {
-                            // Play flowers enter via ports in full Unity rules; Domain allows any
-                            // empty point — keep Domain contract for headless LAN slice.
                             legalCoords.Add(coord);
                         }
                     }

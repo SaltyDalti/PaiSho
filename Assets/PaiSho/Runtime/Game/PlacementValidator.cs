@@ -37,16 +37,7 @@ namespace PaiSho.Game
             if (GameStateManager.Instance.IsSpringPhase())
                 return CanPlaceDuringSpring(player, type, coordinate);
 
-            if (PieceRules.IsBasicFlower(type))
-                return CanPlaceFlowerDuringPlay(player, type, coordinate);
-
-            if (PieceRules.IsNonFlower(type))
-                return CanPlaceNonFlower(type, coordinate);
-
-            if (PieceRules.IsSpecialFlower(type))
-                return CanPlaceSpecialFlower(player, type, coordinate);
-
-            return false;
+            return CanPlaceDuringPlay(player, type, coordinate);
         }
 
         public bool CanPlacePiece(Player player, PieceType type, int coordinate)
@@ -69,35 +60,20 @@ namespace PaiSho.Game
             return result.IsAllowed;
         }
 
-        private bool CanPlaceFlowerDuringPlay(Player player, PieceType type, int coordinate)
+        private bool CanPlaceDuringPlay(Player player, PieceType type, int coordinate)
         {
-            return PieceRules.IsValidPortEntry(player, type, coordinate);
-        }
-
-        private bool CanPlaceNonFlower(PieceType type, int coordinate)
-        {
-            return type switch
-            {
-                PieceType.Knotweed => PieceRules.IsAwayFromPorts(coordinate),
-                PieceType.Wheel => PieceRules.IsNeutralGarden(coordinate),
-                PieceType.Boat => PieceRules.IsColoredGarden(coordinate),
-                PieceType.Rock => true,
-                _ => false
-            };
-        }
-
-        private bool CanPlaceSpecialFlower(Player player, PieceType type, int coordinate)
-        {
-            if (!GameManager.Instance.SpecialTilesUnlocked(player))
-                return false;
-
-            if (type == PieceType.Lotus)
-                return IsOnOwnSide(coordinate, player);
-
-            if (type == PieceType.Orchid)
-                return IsOnOpponentSide(coordinate, player);
-
-            return false;
+            Seat seat = player == Player.Host ? Seat.Host : Seat.Opponent;
+            bool unlocked = GameManager.Instance != null && GameManager.Instance.SpecialTilesUnlocked(player);
+            PlacementResult result = PlacementRules.Evaluate(
+                new PlacementIntent(
+                    MatchPhase.Play,
+                    seat,
+                    type,
+                    coordinate,
+                    hasReserveAvailable: true,
+                    specialTilesUnlocked: unlocked),
+                c => BoardManager.Instance != null && BoardManager.Instance.GetPieceAt(c) != null);
+            return result.IsAllowed;
         }
 
         public bool IsOnOwnSide(int coordinate, Player player)
@@ -176,16 +152,7 @@ namespace PaiSho.Game
             if (GameStateManager.Instance.IsSpringPhase())
                 return ExplainSpringPlacementFailure(player, type, coordinate);
 
-            if (PieceRules.IsBasicFlower(type))
-                return ExplainFlowerPlacementFailure(player, type, coordinate);
-
-            if (PieceRules.IsNonFlower(type))
-                return ExplainNonFlowerPlacementFailure(type, coordinate);
-
-            if (PieceRules.IsSpecialFlower(type))
-                return ExplainSpecialFlowerPlacementFailure(player, type, coordinate);
-
-            return "That tile can't be placed here.";
+            return ExplainPlayPlacementFailure(player, type, coordinate);
         }
 
         public string ExplainMoveFailure(Piece piece, int coordinate)
@@ -263,49 +230,42 @@ namespace PaiSho.Game
             };
         }
 
-        private static string ExplainFlowerPlacementFailure(Player player, PieceType type, int coordinate)
+        private string ExplainPlayPlacementFailure(Player player, PieceType type, int coordinate)
         {
-            if (!BoardUtils.IsPort(coordinate))
-                return $"Basic flowers must enter through a port ({PieceRules.DescribeRequiredPort(type)}).";
+            Seat seat = player == Player.Host ? Seat.Host : Seat.Opponent;
+            bool unlocked = GameManager.Instance != null && GameManager.Instance.SpecialTilesUnlocked(player);
+            PlacementResult result = PlacementRules.Evaluate(
+                new PlacementIntent(
+                    MatchPhase.Play,
+                    seat,
+                    type,
+                    coordinate,
+                    hasReserveAvailable: true,
+                    specialTilesUnlocked: unlocked),
+                c => BoardManager.Instance != null && BoardManager.Instance.GetPieceAt(c) != null);
 
-            if (!PieceRules.IsValidPortEntry(player, type, coordinate))
-                return $"{type} must enter at {PieceRules.DescribeRequiredPort(type)}, not {BoardUtils.GetPortNameForPlayer(coordinate, player)}.";
-
-            return "That port isn't available for this flower.";
-        }
-
-        private static string ExplainNonFlowerPlacementFailure(PieceType type, int coordinate)
-        {
-            if (BoardUtils.IsPort(coordinate))
-                return "Tiles can't be placed on a port.";
-
-            return type switch
+            return result.Reason switch
             {
-                PieceType.Knotweed when !PieceRules.IsAwayFromPorts(coordinate) =>
+                PlacementDenyReason.WrongPort when PlacementRules.IsBasicFlower(type) && !BoardUtils.IsPort(coordinate) =>
+                    $"Basic flowers must enter through a port ({PieceRules.DescribeRequiredPort(type)}).",
+                PlacementDenyReason.WrongPort when PlacementRules.IsBasicFlower(type) =>
+                    $"{type} must enter at {PieceRules.DescribeRequiredPort(type)}, not {BoardUtils.GetPortNameForPlayer(coordinate, player)}.",
+                PlacementDenyReason.WrongPort =>
+                    "Tiles can't be placed on a port.",
+                PlacementDenyReason.HoldNotReleased =>
+                    "Lotus and Dragon Orchid unlock after your 3rd play turn.",
+                PlacementDenyReason.WrongSide when type == PieceType.Lotus =>
+                    "Lotus must be placed on your side of the board.",
+                PlacementDenyReason.WrongSide when type == PieceType.Orchid =>
+                    "Dragon Orchid must be placed on your opponent's side.",
+                PlacementDenyReason.WrongAccentSite when type == PieceType.Knotweed =>
                     "Knotweed must be placed at least one space away from any port.",
-                PieceType.Wheel when !PieceRules.IsNeutralGarden(coordinate) =>
+                PlacementDenyReason.WrongAccentSite when type == PieceType.Wheel =>
                     "Wheels must be placed on a neutral garden tile.",
-                PieceType.Boat when !PieceRules.IsColoredGarden(coordinate) =>
+                PlacementDenyReason.WrongAccentSite when type == PieceType.Boat =>
                     "Boats must be placed on a light or dark garden tile.",
                 _ => "That tile can't be placed here."
             };
-        }
-
-        private string ExplainSpecialFlowerPlacementFailure(Player player, PieceType type, int coordinate)
-        {
-            if (!GameManager.Instance.SpecialTilesUnlocked(player))
-                return "Lotus and Dragon Orchid unlock after your 3rd play turn.";
-
-            if (BoardUtils.IsPort(coordinate))
-                return "Tiles can't be placed on a port.";
-
-            if (type == PieceType.Lotus && !IsOnOwnSide(coordinate, player))
-                return "Lotus must be placed on your side of the board.";
-
-            if (type == PieceType.Orchid && !IsOnOpponentSide(coordinate, player))
-                return "Dragon Orchid must be placed on your opponent's side.";
-
-            return "That special flower can't be placed here.";
         }
     }
 }
