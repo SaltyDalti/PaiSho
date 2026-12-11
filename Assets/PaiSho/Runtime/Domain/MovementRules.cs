@@ -5,12 +5,17 @@ using PaiSho.Pieces;
 namespace PaiSho.Domain
 {
     /// <summary>
-    /// Deterministic legal-move generation for Domain tests and LanHost.
-    /// Live Unity play uses LegalMoveCalculator (RULES.md tables) — not these Domain
-    /// ranges (e.g. Orchid 6, Lily 2+1, Wheel no-jump). Occupancy is injected; no BoardManager.
+    /// Deterministic empty-landing move geometry matching docs/RULES.md / live LegalMoveCalculator
+    /// ranges (Orchid/Lotus 3+jump, Lily 2+2 L, Wheel jump, Boat push ≤2, Jade ortho-only).
+    /// Garden landing bans, friendly disharmony, and capture packaging stay on the Unity calculator.
+    /// Occupancy is injected; no BoardManager.
     /// </summary>
     public static class MovementRules
     {
+        public const int LShapeLegSteps = 2;
+        public const int BoatMaxPushDistance = 2;
+        public const int UnlimitedRange = 999;
+
         public static List<int> GetLegalMoves(
             PieceType type,
             int currentCoord,
@@ -26,26 +31,40 @@ namespace PaiSho.Domain
             switch (type)
             {
                 case PieceType.Jasmine:
+                    // Spring +1 for Jasmine only when caller passes seasonalBonus (house extras).
+                    legalMoves.AddRange(GetStraightLineMoves(
+                        currentCoord, 3 + seasonalBonus, canJump: false, isOccupied));
+                    break;
+
                 case PieceType.Rose:
-                    legalMoves.AddRange(GetStraightLineMoves(currentCoord, 3 + seasonalBonus, canJump: false, isOccupied));
+                    // Rose has no spring range bump in RULES.md / LegalMoveCalculator.
+                    legalMoves.AddRange(GetStraightLineMoves(
+                        currentCoord, 3, canJump: false, isOccupied));
                     break;
 
                 case PieceType.Lily:
                 case PieceType.Chrysanthemum:
-                    legalMoves.AddRange(GetLShapeMoves(currentCoord, isOccupied));
+                    legalMoves.AddRange(GetLShapeMoves(currentCoord, isOccupied, LShapeLegSteps));
                     break;
 
                 case PieceType.Jade:
+                    legalMoves.AddRange(GetStraightLineMoves(
+                        currentCoord, 5 + seasonalBonus, canJump: false, isOccupied));
+                    break;
+
                 case PieceType.Rhododendron:
-                    legalMoves.AddRange(GetStraightAndDiagonalMoves(currentCoord, 5 + seasonalBonus, isOccupied));
+                    legalMoves.AddRange(GetStraightLineMoves(
+                        currentCoord, 5, canJump: false, isOccupied));
                     break;
 
                 case PieceType.Lotus:
-                    legalMoves.AddRange(GetStraightAndDiagonalMoves(currentCoord, 2 + seasonalBonus, isOccupied));
+                    legalMoves.AddRange(GetStraightLineMoves(
+                        currentCoord, 3 + seasonalBonus, canJump: true, isOccupied));
                     break;
 
                 case PieceType.Orchid:
-                    legalMoves.AddRange(GetStraightLineMoves(currentCoord, 6 + seasonalBonus, canJump: true, isOccupied));
+                    legalMoves.AddRange(GetStraightLineMoves(
+                        currentCoord, 3 + seasonalBonus, canJump: true, isOccupied));
                     break;
 
                 case PieceType.Rock:
@@ -53,7 +72,8 @@ namespace PaiSho.Domain
                     break;
 
                 case PieceType.Wheel:
-                    legalMoves.AddRange(GetStraightLineMoves(currentCoord, 999, canJump: false, isOccupied));
+                    legalMoves.AddRange(GetStraightLineMoves(
+                        currentCoord, UnlimitedRange, canJump: true, isOccupied));
                     break;
 
                 case PieceType.Boat:
@@ -96,66 +116,67 @@ namespace PaiSho.Domain
             return moves;
         }
 
-        public static List<int> GetStraightAndDiagonalMoves(
+        /// <summary>
+        /// L: <paramref name="legSteps"/> orthogonal, then the same count perpendicular
+        /// (RULES.md “2 then 2”). Both primary cells and secondary intermediates must be clear;
+        /// only empty targets are returned (capture landings stay Unity-side).
+        /// </summary>
+        public static List<int> GetLShapeMoves(
             int start,
-            int range,
-            Func<int, bool> isOccupied)
+            Func<int, bool> isOccupied,
+            int legSteps = LShapeLegSteps)
         {
             var moves = new List<int>();
+            if (legSteps <= 0)
+                return moves;
 
-            foreach (int dir in BoardCoords.AllDirections)
+            int[] ortho = BoardCoords.OrthoDirections;
+            // Pair each primary with the two perpendiculars (Domain ±stride / ±1).
+            for (int i = 0; i < ortho.Length; i++)
             {
-                int current = start;
-                for (int step = 0; step < range; step++)
+                int primary = ortho[i];
+                int mid = WalkClear(start, primary, legSteps, isOccupied);
+                if (mid < 0)
+                    continue;
+
+                for (int j = 0; j < ortho.Length; j++)
                 {
-                    current += dir;
+                    int secondary = ortho[j];
+                    // Perpendicular only: not continuing on the same axis.
+                    if (Math.Abs(secondary) == Math.Abs(primary))
+                        continue;
 
-                    if (!BoardCoords.IsValidPointCoordinate(current))
-                        break;
-
-                    if (isOccupied(current))
-                        break;
-
-                    moves.Add(current);
+                    int target = WalkClear(mid, secondary, legSteps, isOccupied);
+                    if (target >= 0 && !moves.Contains(target))
+                        moves.Add(target);
                 }
             }
 
             return moves;
         }
 
-        public static List<int> GetLShapeMoves(int start, Func<int, bool> isOccupied)
+        /// <summary>
+        /// Walk <paramref name="steps"/> cells along <paramref name="dir"/>. Returns the end
+        /// coordinate if every cell is on-board and empty; otherwise -1.
+        /// </summary>
+        private static int WalkClear(int start, int dir, int steps, Func<int, bool> isOccupied)
         {
-            var moves = new List<int>();
-            var lPatterns = new (int dx, int dz)[]
+            int current = start;
+            for (int i = 0; i < steps; i++)
             {
-                (2, 1), (2, -1), (-2, 1), (-2, -1),
-                (1, 2), (1, -2), (-1, 2), (-1, -2)
-            };
-
-            GridPos startGrid = BoardCoords.FromCoordinate(start);
-
-            foreach (var (dx, dz) in lPatterns)
-            {
-                int targetX = startGrid.X + dx;
-                int targetZ = startGrid.Z + dz;
-                int midX = startGrid.X + (dx / 2);
-                int midZ = startGrid.Z + (dz / 2);
-
-                int midCoord = BoardCoords.ToCoordinate(midX, midZ);
-                int targetCoord = BoardCoords.ToCoordinate(targetX, targetZ);
-
-                if (!BoardCoords.IsValidPointCoordinate(midCoord) || isOccupied(midCoord))
-                    continue;
-
-                if (!BoardCoords.IsValidPointCoordinate(targetCoord) || isOccupied(targetCoord))
-                    continue;
-
-                moves.Add(targetCoord);
+                current += dir;
+                if (!BoardCoords.IsValidPointCoordinate(current) || isOccupied(current))
+                    return -1;
             }
 
-            return moves;
+            return current;
         }
 
+        /// <summary>
+        /// Unlimited orthogonal empty slides; on a blocker, if it can be pushed ≤
+        /// <see cref="BoatMaxPushDistance"/> onto empty points, the boat may land on the
+        /// blocker coordinate (matches live AddRayMoves push packaging).
+        /// </summary>
         public static List<int> GetBoatMoves(int start, Func<int, bool> isOccupied)
         {
             var moves = new List<int>();
@@ -163,28 +184,49 @@ namespace PaiSho.Domain
             foreach (int dir in BoardCoords.OrthoDirections)
             {
                 int current = start;
-                bool hasPushed = false;
-
-                for (int step = 0; step < 6; step++)
+                for (int step = 0; step < UnlimitedRange; step++)
                 {
                     current += dir;
 
                     if (!BoardCoords.IsValidPointCoordinate(current))
                         break;
 
-                    if (isOccupied(current))
+                    if (!isOccupied(current))
                     {
-                        if (hasPushed)
-                            break;
-                        hasPushed = true;
+                        moves.Add(current);
                         continue;
                     }
 
-                    moves.Add(current);
+                    if (FindMaxPushDestination(current, dir, BoatMaxPushDistance, isOccupied) >= 0)
+                        moves.Add(current);
+
+                    break;
                 }
             }
 
             return moves;
+        }
+
+        private static int FindMaxPushDestination(
+            int blockerCoordinate,
+            int dir,
+            int maxPushDistance,
+            Func<int, bool> isOccupied)
+        {
+            int best = -1;
+            for (int distance = 1; distance <= maxPushDistance; distance++)
+            {
+                int destination = blockerCoordinate + dir * distance;
+                if (!BoardCoords.IsValidPointCoordinate(destination))
+                    break;
+
+                if (isOccupied(destination))
+                    break;
+
+                best = destination;
+            }
+
+            return best;
         }
     }
 }

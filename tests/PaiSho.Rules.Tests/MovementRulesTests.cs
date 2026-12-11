@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using PaiSho.Domain;
 using PaiSho.Pieces;
 using Xunit;
@@ -7,8 +6,8 @@ using Xunit;
 namespace PaiSho.Rules.Tests
 {
     /// <summary>
-    /// Locks Domain MovementRules tables (Orchid 6, Lily 2+1, etc.).
-    /// Live Unity moves use LegalMoveCalculator per docs/RULES.md.
+    /// Locks Domain MovementRules to docs/RULES.md / live LegalMoveCalculator geometry.
+    /// Garden landing and capture packaging remain Unity-side.
     /// </summary>
     public class MovementRulesTests
     {
@@ -33,7 +32,7 @@ namespace PaiSho.Rules.Tests
             Assert.Contains(BoardCoords.ToCoordinate(3, 0), moves);
             Assert.Contains(BoardCoords.ToCoordinate(0, 3), moves);
             Assert.DoesNotContain(BoardCoords.ToCoordinate(4, 0), moves);
-            Assert.DoesNotContain(BoardCoords.ToCoordinate(1, 1), moves); // diagonal not allowed
+            Assert.DoesNotContain(BoardCoords.ToCoordinate(1, 1), moves);
         }
 
         [Fact]
@@ -42,6 +41,15 @@ namespace PaiSho.Rules.Tests
             int start = BoardCoords.ToCoordinate(0, 0);
             var moves = MovementRules.GetLegalMoves(PieceType.Jasmine, start, seasonalBonus: 1, c => false);
             Assert.Contains(BoardCoords.ToCoordinate(4, 0), moves);
+        }
+
+        [Fact]
+        public void Rose_IgnoresSeasonalBonus()
+        {
+            int start = BoardCoords.ToCoordinate(0, 0);
+            var moves = MovementRules.GetLegalMoves(PieceType.Rose, start, seasonalBonus: 1, c => false);
+            Assert.Contains(BoardCoords.ToCoordinate(3, 0), moves);
+            Assert.DoesNotContain(BoardCoords.ToCoordinate(4, 0), moves);
         }
 
         [Fact]
@@ -58,49 +66,96 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
-        public void Orchid_CanJumpOverOccupant()
+        public void Orchid_SlidesThreeAndCanJump()
         {
             int start = BoardCoords.ToCoordinate(0, 0);
+            var open = MovementRules.GetLegalMoves(PieceType.Orchid, start, 0, c => false);
+            Assert.Contains(BoardCoords.ToCoordinate(3, 0), open);
+            Assert.DoesNotContain(BoardCoords.ToCoordinate(4, 0), open); // was Domain fantasy range 6
+
             var occupied = new HashSet<int> { BoardCoords.ToCoordinate(2, 0) };
-
-            var moves = MovementRules.GetLegalMoves(PieceType.Orchid, start, 0, c => Occupied(occupied, c));
-
-            Assert.DoesNotContain(BoardCoords.ToCoordinate(2, 0), moves);
-            Assert.Contains(BoardCoords.ToCoordinate(3, 0), moves);
+            var jumps = MovementRules.GetLegalMoves(PieceType.Orchid, start, 0, c => Occupied(occupied, c));
+            Assert.DoesNotContain(BoardCoords.ToCoordinate(2, 0), jumps);
+            Assert.Contains(BoardCoords.ToCoordinate(3, 0), jumps);
         }
 
         [Fact]
-        public void Lily_LShape_RequiresClearMidAndTarget()
+        public void Lotus_SlidesThreeOrthoAndCanJump_NoDiagonal()
+        {
+            int start = BoardCoords.ToCoordinate(0, 0);
+            var moves = MovementRules.GetLegalMoves(PieceType.Lotus, start, 0, c => false);
+            Assert.Contains(BoardCoords.ToCoordinate(3, 0), moves);
+            Assert.DoesNotContain(BoardCoords.ToCoordinate(1, 1), moves);
+            Assert.DoesNotContain(BoardCoords.ToCoordinate(4, 0), moves);
+        }
+
+        [Fact]
+        public void Lily_LShapeIsTwoThenTwo_NotKnight()
         {
             int start = BoardCoords.ToCoordinate(0, 0);
             var open = MovementRules.GetLegalMoves(PieceType.Lily, start, 0, c => false);
-            Assert.Contains(BoardCoords.ToCoordinate(2, 1), open);
 
-            var blockedMid = new HashSet<int> { BoardCoords.ToCoordinate(1, 0) }; // mid for (2,1) when dx=2
+            // 2 ortho then 2 perpendicular → (2,2) family, not knight (2,1).
+            Assert.Contains(BoardCoords.ToCoordinate(2, 2), open);
+            Assert.Contains(BoardCoords.ToCoordinate(2, -2), open);
+            Assert.DoesNotContain(BoardCoords.ToCoordinate(2, 1), open);
+
+            // Both routes to (2,2) use (1,0) or (0,1) on the primary leg.
+            var blockedMid = new HashSet<int>
+            {
+                BoardCoords.ToCoordinate(1, 0),
+                BoardCoords.ToCoordinate(0, 1),
+            };
             var blocked = MovementRules.GetLegalMoves(PieceType.Lily, start, 0, c => Occupied(blockedMid, c));
-            Assert.DoesNotContain(BoardCoords.ToCoordinate(2, 1), blocked);
+            Assert.DoesNotContain(BoardCoords.ToCoordinate(2, 2), blocked);
         }
 
         [Fact]
-        public void Boat_CanPassThroughOneOccupiedThenLandBeyond()
-        {
-            int start = BoardCoords.ToCoordinate(0, 0);
-            int blocker = BoardCoords.ToCoordinate(1, 0);
-            var occupied = new HashSet<int> { blocker };
-
-            var moves = MovementRules.GetLegalMoves(PieceType.Boat, start, 0, c => Occupied(occupied, c));
-
-            Assert.DoesNotContain(blocker, moves);
-            Assert.Contains(BoardCoords.ToCoordinate(2, 0), moves);
-        }
-
-        [Fact]
-        public void Jade_IncludesDiagonal()
+        public void Jade_OrthoOnly_NoDiagonal()
         {
             int start = BoardCoords.ToCoordinate(0, 0);
             var moves = MovementRules.GetLegalMoves(PieceType.Jade, start, 0, c => false);
-            Assert.Contains(BoardCoords.ToCoordinate(1, 1), moves);
-            Assert.True(moves.Count > 8);
+            Assert.Contains(BoardCoords.ToCoordinate(5, 0), moves);
+            Assert.DoesNotContain(BoardCoords.ToCoordinate(1, 1), moves);
+        }
+
+        [Fact]
+        public void Wheel_UnlimitedAndCanJump()
+        {
+            int start = BoardCoords.ToCoordinate(0, 0);
+            var occupied = new HashSet<int> { BoardCoords.ToCoordinate(2, 0) };
+            var moves = MovementRules.GetLegalMoves(PieceType.Wheel, start, 0, c => Occupied(occupied, c));
+            Assert.Contains(BoardCoords.ToCoordinate(1, 0), moves);
+            Assert.DoesNotContain(BoardCoords.ToCoordinate(2, 0), moves);
+            Assert.Contains(BoardCoords.ToCoordinate(3, 0), moves);
+            Assert.Contains(BoardCoords.ToCoordinate(8, 0), moves);
+        }
+
+        [Fact]
+        public void Boat_EmptySlideUnlimited_PushLandsOnBlockerWithinTwo()
+        {
+            int start = BoardCoords.ToCoordinate(0, 0);
+            int blocker = BoardCoords.ToCoordinate(3, 0);
+            // Push targets at +1 and +2 beyond blocker are empty → boat may land on blocker.
+            var occupied = new HashSet<int> { blocker };
+            var moves = MovementRules.GetLegalMoves(PieceType.Boat, start, 0, c => Occupied(occupied, c));
+
+            Assert.Contains(BoardCoords.ToCoordinate(1, 0), moves);
+            Assert.Contains(BoardCoords.ToCoordinate(2, 0), moves);
+            Assert.Contains(blocker, moves);
+            Assert.DoesNotContain(BoardCoords.ToCoordinate(4, 0), moves); // beyond push packaging
+        }
+
+        [Fact]
+        public void Boat_CannotPushWhenBeyondBlockerFilled()
+        {
+            int start = BoardCoords.ToCoordinate(0, 0);
+            int blocker = BoardCoords.ToCoordinate(2, 0);
+            int beyond = BoardCoords.ToCoordinate(3, 0);
+            var occupied = new HashSet<int> { blocker, beyond };
+
+            var moves = MovementRules.GetLegalMoves(PieceType.Boat, start, 0, c => Occupied(occupied, c));
+            Assert.DoesNotContain(blocker, moves);
         }
 
         [Fact]
