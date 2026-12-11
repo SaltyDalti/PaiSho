@@ -81,6 +81,12 @@ Addressables changes bake pipelines, first-load latency, and editor workflows. G
 
 ---
 
+## Mobile packaging (Phase C prep)
+
+Portrait lock + Android/iOS IL2CPP are set; Android safe-area respectful (`androidRenderOutsideSafeArea: 0`) and non-resizable activity (`androidResizeableActivity: 0`) for phone-first framing. **Still waits on Dalton:** legal `companyName`, reverse-DNS bundle / application IDs, `appleDeveloperTeamID`, Play keystore — do not invent `com.DefaultCompany` replacements.
+
+---
+
 ## CI honesty (Domain ≠ live match)
 
 `.github/workflows/rules-tests.yml` only runs `dotnet test tests/PaiSho.Rules.Tests`. That is Domain coverage, not a live Harmonic Journey match. Domain and play still disagree on several predicates (Trade-offs in `docs/DESIGN.md`); the live↔domain integer bridge is `BoardCoords.DomainToLiveIndex` / `LiveIndexToDomain` (PR #60). Green CI does not replace Editor Hotseat + vs-Computer smoke for gameplay or visual PRs. Do not invent cloud Unity CI overnight — see `AGENTS.md` Verification.
