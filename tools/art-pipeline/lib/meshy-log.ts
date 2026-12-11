@@ -57,11 +57,6 @@ export function updateMeshyLogByTask(
 
 /** Stable short hash of pristine prompt for retry family identity. */
 export async function hashPrompt(text: string): Promise<string> {
-  const data = new TextEncoder().encode(text);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  const bytes = Array.from(new Uint8Array(digest));
-  return bytes
-    .slice(0, 8)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  const { createHash } = await import("node:crypto");
+  return createHash("sha256").update(text, "utf8").digest("hex").slice(0, 16);
 }
