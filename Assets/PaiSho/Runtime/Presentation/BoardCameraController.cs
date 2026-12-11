@@ -430,7 +430,12 @@ namespace PaiSho
             {
                 var layout = FindAnyObjectByType<BoardLayout>();
                 if (layout != null && GameplayCameraFraming.TryBuildGameplayBounds(layout, out Bounds bounds))
-                    ReframeGameplayView(Camera.main, layout, bounds, 0.16f, 1.22f);
+                    ReframeGameplayView(
+                        Camera.main,
+                        layout,
+                        bounds,
+                        GameplayCameraFraming.HudBottomReserve,
+                        GameplayCameraFraming.BoundsPadding);
                 else
                     ResetView();
             }

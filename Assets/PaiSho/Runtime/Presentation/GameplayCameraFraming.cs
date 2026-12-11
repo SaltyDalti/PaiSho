@@ -8,8 +8,9 @@ namespace PaiSho
     public static class GameplayCameraFraming
     {
         // Dock + context pill + safe padding; keep host garden/tray clear of the chrome stack.
-        private const float HudBottomReserve = 0.24f;
-        private const float BoundsPadding = 1.22f;
+        // Public so keyboard Home/C reframe cannot drift from boot framing.
+        public const float HudBottomReserve = 0.24f;
+        public const float BoundsPadding = 1.22f;
 
         public static bool TryBuildGameplayBounds(BoardLayout layout, out Bounds bounds)
         {
