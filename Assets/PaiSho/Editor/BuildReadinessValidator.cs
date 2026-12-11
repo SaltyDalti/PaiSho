@@ -74,6 +74,7 @@ namespace PaiSho.EditorTools
                 report.Issues.Add($"Missing baked board prefab at {GameBoardSetupPath} — run Pai Sho → Bake Game Board Setup Prefab");
 
             ValidateBuildScenes(report);
+            ValidateSceneTextureBudget(report);
             ValidateSceneWiring(report);
             ValidatePrefabTraysAndPots(report);
 
@@ -137,6 +138,52 @@ namespace PaiSho.EditorTools
 
             if (!hasGamePlay)
                 report.Issues.Add($"Build Settings must include enabled {GamePlayScenePath}");
+        }
+
+        /// <summary>
+        /// Atmosphere maps under Resources/Scene must stay mid-phone / WebGL friendly.
+        /// dark_wood-class 16MB sources are a known A-list budget fail.
+        /// </summary>
+        private static void ValidateSceneTextureBudget(ValidationReport report)
+        {
+            const long maxBytes = 2L * 1024L * 1024L; // 2 MB source file
+            string sceneDir = "Assets/Resources/Scene";
+            if (!Directory.Exists(sceneDir))
+            {
+                report.Issues.Add("Missing Assets/Resources/Scene — atmosphere textures required");
+                return;
+            }
+
+            string[] requiredKeys =
+            {
+                "dark_wood.jpg",
+                "dark_oak.png",
+                "Black_Tatami.png",
+                "Light_Blue_Tatami.png",
+                "CuteSkybox.mat",
+                "GamePlayVolumeProfile.asset"
+            };
+
+            foreach (string key in requiredKeys)
+            {
+                string path = Path.Combine(sceneDir, key);
+                if (!File.Exists(path))
+                    report.Issues.Add($"Missing scene atmosphere asset: {path}");
+            }
+
+            foreach (string path in Directory.GetFiles(sceneDir))
+            {
+                string ext = Path.GetExtension(path).ToLowerInvariant();
+                if (ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".tga")
+                    continue;
+
+                var info = new FileInfo(path);
+                if (info.Length > maxBytes)
+                {
+                    report.Issues.Add(
+                        $"Scene texture over budget ({info.Length / (1024f * 1024f):0.0} MB > 2 MB): {path.Replace('\\', '/')}");
+                }
+            }
         }
 
         private static void ValidateSceneWiring(ValidationReport report)

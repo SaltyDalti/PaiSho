@@ -8,8 +8,8 @@ namespace PaiSho
         public static SceneLifeAnimator Instance { get; private set; }
 
         [SerializeField] private Light boardAccent;
-        [SerializeField] private float pulseAmount = 0.14f;
-        [SerializeField] private float pulseSpeed = 0.55f;
+        [SerializeField] private float pulseAmount = 0.08f;
+        [SerializeField] private float pulseSpeed = 0.42f;
 
         private float baseIntensity;
         private Color baseColor;
