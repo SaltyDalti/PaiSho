@@ -83,7 +83,18 @@ Addressables changes bake pipelines, first-load latency, and editor workflows. G
 
 ## Mobile packaging (Phase C prep)
 
-Portrait lock + Android/iOS IL2CPP are set; Android safe-area respectful (`androidRenderOutsideSafeArea: 0`) and non-resizable activity (`androidResizeableActivity: 0`) for phone-first framing. **Still waits on Dalton:** legal `companyName`, reverse-DNS bundle / application IDs, `appleDeveloperTeamID`, Play keystore — do not invent `com.DefaultCompany` replacements.
+Portrait lock + Android/iOS IL2CPP are set; Android safe-area respectful (`androidRenderOutsideSafeArea: 0`) and non-resizable activity (`androidResizeableActivity: 0`) for phone-first framing.
+
+**iOS Privacy Manifest (scaffolding):** `Assets/Plugins/iOS/PrivacyInfo.xcprivacy` is the app-owned Apple privacy manifest (iOS plugin only). It declares **no tracking**, empty collected-data types, and only Required Reason APIs used by player-build game code:
+
+| Category | Reason | Game usage |
+|---|---|---|
+| UserDefaults | `CA92.1` | `PlayerPrefs` in `GameSession`, `GameCoach`, `MatchSaveService` (settings / tips / save flag) |
+| File timestamp | `C617.1` | `File.GetLastWriteTimeUtc` in `AiStudyLibrary` sorting match logs inside the app container |
+
+Unity Engine 6 ships its own engine privacy reasons separately. Camera / mic / location usage strings stay empty until a feature needs them. Re-audit this file when adding analytics, IDFA, or new file-timestamp / disk-space / boot-time calls.
+
+**Still waits on Dalton (do not invent):** legal `companyName`, reverse-DNS bundle / application IDs (iOS + Android), `appleDeveloperTeamID`, Play keystore, branded icons, store version triad.
 
 ---
 
