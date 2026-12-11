@@ -70,14 +70,35 @@ Addressables changes bake pipelines, first-load latency, and editor workflows. G
 
 ## Pre-ship checklist (light)
 
-- [ ] Play Title → New Game (AI) → spring opening → Play → ring or forfeit → Play Again (core rules; no seasons/momentum HUD)
-- [ ] Same path Hotseat (mandatory Editor smoke for gameplay/visual PRs; see CI honesty below)
+- [ ] Editor smoke below for **Hotseat** and **vs Computer** (mandatory for gameplay/visual PRs)
 - [ ] Confirm self-play digests show Host/Opponent winners (not Incomplete) after rings
 - [ ] Audio mute / volume from title Settings
 - [ ] Mobile touch: drag place, drag move, End Turn (Echo chooser only when house extras on)
 - [ ] Build Readiness validator (`Pai Sho → Build Readiness` if present)
 - [ ] `.gitignore` excludes `Logs/`, Library, local digests
 - [ ] Optional: sync Desktop working tree → T5 backup when structure is stable
+
+---
+
+## Editor smoke (mandatory live-match gate)
+
+Desktop Unity only — Play Mode on `Assets/Scenes/GamePlay.unity`. Portfolio core (house extras off). Green Domain CI is **not** this checklist; see [CI honesty](#ci-honesty-domain--live-match).
+
+Run **both** modes. Same loop each time:
+
+| Step | Expect |
+|------|--------|
+| Title | Harmonic Journey overlay; **New Game Hotseat** or **New Game vs Computer** starts a match |
+| Deal / spring | Opening deal seats tiles; spring opening completes into Play |
+| Place | Drag from tray → legal board point; illegal place rejected with feedback |
+| Move | Select / drag a tile to a legal empty slide; illegal move rejected |
+| Capture | Landing clash removes the captured tile to pot when rules allow |
+| Pass | Hotseat: pass scrim + **I'm ready** advances seat. vs Computer: Host ends turn → AI replies |
+| Harmony | Harmonies form / clear as tiles settle (wheel / LOS as live play does) |
+| Ring or forfeit | Close via harmony ring **or** Menu → Forfeit (double-tap) → results (Host/Opponent, not Incomplete) |
+| Play again | Results → Play again (or Title) returns to a clean next match |
+
+Do not claim playmode verification unless this Editor run was performed. No cloud Unity CI yet.
 
 ---
 
@@ -137,7 +158,7 @@ Google Play App Signing holds the **app signing key**; you keep a local **upload
 
 ## CI honesty (Domain ≠ live match)
 
-`.github/workflows/rules-tests.yml` only runs `dotnet test tests/PaiSho.Rules.Tests`. That is Domain coverage, not a live Harmonic Journey match. Domain and play still disagree on several predicates (Trade-offs in `docs/DESIGN.md`); the live↔domain integer bridge is `BoardCoords.DomainToLiveIndex` / `LiveIndexToDomain` (PR #60). Green CI does not replace Editor Hotseat + vs-Computer smoke for gameplay or visual PRs. Do not invent cloud Unity CI overnight — see `AGENTS.md` Verification.
+`.github/workflows/rules-tests.yml` only runs `dotnet test tests/PaiSho.Rules.Tests`. That is Domain coverage, not a live Harmonic Journey match. Domain and play still disagree on several predicates (Trade-offs in `docs/DESIGN.md`); the live↔domain integer bridge is `BoardCoords.DomainToLiveIndex` / `LiveIndexToDomain` (PR #60). **Green Domain tests ≠ the Editor smoke checklist above.** Gameplay/visual PRs still need Hotseat + vs-Computer on a desktop Unity machine. Do not invent cloud Unity CI overnight — see `AGENTS.md` Verification.
 
 ---
 

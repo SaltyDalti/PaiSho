@@ -35,10 +35,9 @@ dotnet test tests/PaiSho.Rules.Tests
 
 That green check is **not** live-match proof for Harmonic Journey. Domain predicates still diverge from the managers that drive `GamePlay.unity` — see Trade-offs in `docs/DESIGN.md`, and the live↔domain stride bridge on `BoardCoords` (`DomainToLiveIndex` / `LiveIndexToDomain`, PR #60). Passing CI means the headless library and its tests passed; it does not mean the scene, trays, AI, or visuals match `docs/RULES.md`.
 
-For gameplay or visual PRs, Editor smoke remains mandatory on a desktop Unity machine (no cloud Unity CI yet):
+For gameplay or visual PRs, Editor smoke remains mandatory on a desktop Unity machine (no cloud Unity CI yet). Run **both** Hotseat and vs Computer through the live-match gate in `docs/SHIP.md` → **Editor smoke**:
 
-1. Title → New Game **Hotseat** → spring → place/move → End Turn (forfeit or ring path as applicable).
-2. Title → New Game **vs Computer** → spring → at least one Host place and one AI reply.
+title → deal/spring → place → move → capture → Pass → harmony → ring/forfeit → Play again.
 
 `Assets/PaiSho/Tests/EditMode` is still asmdef + `.gitkeep` (no fixtures). Do not claim playmode verification unless an editor run was performed. Ship gate: `docs/SHIP.md`.
 
