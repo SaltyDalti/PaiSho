@@ -6,9 +6,9 @@ using Xunit;
 namespace PaiSho.Rules.Tests
 {
     /// <summary>
-    /// Domain VictoryRules: ortho-neighbor cycle via HarmonyRules (wheel + clear cardinal LoS)
-    /// around Domain center 189. Live win path is HarmonyRingDetector over Mid Port 180.
-    /// Center encoding still Domain-only — not full live-match proof.
+    /// Domain VictoryRules aligned with live HarmonyRingDetector / RULES.md:
+    /// LoS pairwise harmony graph + Mid Port polygon enclosure (garden 0,0 =
+    /// live 180 = Domain 189 via BoardCoords bridge).
     /// </summary>
     public class VictoryRulesTests
     {
@@ -33,10 +33,39 @@ namespace PaiSho.Rules.Tests
             };
         }
 
+        /// <summary>
+        /// Axis-aligned rectangle of 4 that encloses Mid without sitting on Domain 189's
+        /// ortho neighbors — wins under live polygon mid-gate, fails legacy ortho-cover.
+        /// </summary>
+        private static List<BoardPiece> OuterRectangleRing(Seat seat)
+        {
+            return new List<BoardPiece>
+            {
+                Flower(seat, PieceType.Jasmine, 2, 1),
+                Flower(seat, PieceType.Lily, 2, -1),
+                Flower(seat, PieceType.Jasmine, -2, -1),
+                Flower(seat, PieceType.Lily, -2, 1),
+            };
+        }
+
+        [Fact]
+        public void MidPortBridge_Live180_Domain189_SameGardenOrigin()
+        {
+            Assert.Equal(180, BoardCoords.LiveMiddleGateIndex);
+            Assert.Equal(189, BoardCoords.CenterPortCoordinate);
+            Assert.Equal(BoardCoords.CenterPortCoordinate,
+                BoardCoords.LiveIndexToDomain(BoardCoords.LiveMiddleGateIndex));
+            Assert.Equal(BoardCoords.LiveMiddleGateIndex,
+                BoardCoords.DomainToLiveIndex(BoardCoords.CenterPortCoordinate));
+
+            GridPos mid = BoardCoords.FromCoordinate(BoardCoords.CenterPortCoordinate);
+            Assert.Equal(0, mid.X);
+            Assert.Equal(0, mid.Z);
+        }
+
         [Fact]
         public void EightSameTypeFlowersAroundCenter_DoNotWin_OnWheel()
         {
-            // Former Domain fantasy: Jasmine↔Jasmine is not a RULES.md / live harmonic pair.
             var pieces = new List<BoardPiece>
             {
                 Flower(Seat.Host, PieceType.Jasmine, 1, 0),
@@ -60,7 +89,23 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
-        public void FourCardinalsAlone_DoNotWin_BecauseNotOrthoConnected()
+        public void OuterRectangle_EnclosingMid_Wins_WithoutOrthoCoverOf189()
+        {
+            var pieces = OuterRectangleRing(Seat.Host);
+
+            // None of the four Domain-189 ortho neighbors are occupied — legacy cover fails.
+            var loop = new HashSet<int>();
+            foreach (BoardPiece p in pieces)
+                loop.Add(p.Coordinate);
+            foreach (int ortho in BoardCoords.GetOrthogonalNeighbors(BoardCoords.CenterPortCoordinate))
+                Assert.DoesNotContain(ortho, loop);
+
+            Assert.True(VictoryRules.EnclosesMidPort(new List<int>(loop)));
+            Assert.True(VictoryRules.HasHarmonicRing(Seat.Host, pieces));
+        }
+
+        [Fact]
+        public void FourCardinalsAlone_DoNotWin_NoLoSCycle()
         {
             var pieces = new List<BoardPiece>
             {
@@ -70,9 +115,12 @@ namespace PaiSho.Rules.Tests
                 Flower(Seat.Host, PieceType.Lily, 0, -1),
             };
 
-            Assert.True(VictoryRules.IsCenterPortEncircled(new HashSet<int>
+            // Polygon of the four cardinals does enclose Mid, but they do not form a
+            // LoS harmony cycle (diagonals / same-type axes).
+            Assert.True(VictoryRules.EnclosesMidPort(new List<int>
             {
-                pieces[0].Coordinate, pieces[1].Coordinate, pieces[2].Coordinate, pieces[3].Coordinate
+                pieces[0].Coordinate, pieces[1].Coordinate,
+                pieces[2].Coordinate, pieces[3].Coordinate
             }));
             Assert.False(VictoryRules.HasHarmonicRing(Seat.Host, pieces));
         }
@@ -94,7 +142,6 @@ namespace PaiSho.Rules.Tests
         public void ClashPairOnEdge_BreaksRing()
         {
             var pieces = WheelEightRing(Seat.Host);
-            // Jasmine at (1,0) next to Rose at (1,1) — clash, not harmonic.
             pieces[1] = Flower(Seat.Host, PieceType.Rose, 1, 1);
             Assert.False(VictoryRules.HasHarmonicRing(Seat.Host, pieces));
         }
@@ -124,19 +171,27 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
-        public void IsCenterPortEncircled_RequiresAllOrthoNeighbors()
+        public void EnclosesMidPort_RequiresPolygonContainment()
         {
-            var loop = new HashSet<int>
+            var enclosing = new List<int>
             {
-                BoardCoords.ToCoordinate(1, 0),
-                BoardCoords.ToCoordinate(-1, 0),
-                BoardCoords.ToCoordinate(0, 1),
-                BoardCoords.ToCoordinate(0, -1),
+                BoardCoords.ToCoordinate(2, 1),
+                BoardCoords.ToCoordinate(2, -1),
+                BoardCoords.ToCoordinate(-2, -1),
+                BoardCoords.ToCoordinate(-2, 1),
             };
-            Assert.True(VictoryRules.IsCenterPortEncircled(loop));
+            Assert.True(VictoryRules.EnclosesMidPort(enclosing));
+            Assert.True(VictoryRules.IsCenterPortEncircled(new HashSet<int>(enclosing)));
 
-            loop.Remove(BoardCoords.ToCoordinate(0, 1));
-            Assert.False(VictoryRules.IsCenterPortEncircled(loop));
+            // All pieces on one side of Mid — no enclosure.
+            var open = new List<int>
+            {
+                BoardCoords.ToCoordinate(2, 1),
+                BoardCoords.ToCoordinate(2, 0),
+                BoardCoords.ToCoordinate(2, -1),
+                BoardCoords.ToCoordinate(3, 0),
+            };
+            Assert.False(VictoryRules.EnclosesMidPort(open));
         }
 
         [Fact]
@@ -144,17 +199,6 @@ namespace PaiSho.Rules.Tests
         {
             Assert.False(VictoryRules.HasHarmonicRing(Seat.Host, new List<BoardPiece>()));
             Assert.False(VictoryRules.HasHarmonicRing(Seat.Host, null));
-        }
-
-        [Fact]
-        public void OrthogonalNeighbors_OfCenter_AreFour()
-        {
-            List<int> ortho = BoardCoords.GetOrthogonalNeighbors(BoardCoords.CenterPortCoordinate);
-            Assert.Equal(4, ortho.Count);
-            Assert.Contains(BoardCoords.ToCoordinate(1, 0), ortho);
-            Assert.Contains(BoardCoords.ToCoordinate(-1, 0), ortho);
-            Assert.Contains(BoardCoords.ToCoordinate(0, 1), ortho);
-            Assert.Contains(BoardCoords.ToCoordinate(0, -1), ortho);
         }
     }
 }
