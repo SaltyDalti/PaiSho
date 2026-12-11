@@ -1,0 +1,517 @@
+{
+  "generatedAt": "2026-12-11T13:25:42.099Z",
+  "zoneNote": "timestamps UTC; report America/Denver in docs",
+  "original": {
+    "path": "tools/art-pipeline/sandbox/jasmine-originals/PieceVisuals/Tile_Jasmine.glb",
+    "bytes": 1374768,
+    "sha256": "7f52b64fe291592f4fe1f6837856b57f3db28b7304a0c771f07e56ab0b4cd3b8"
+  },
+  "productionUntouched": "Assets/Resources/PieceVisuals/Tile_Jasmine.glb",
+  "meshy": {
+    "status": "skipped",
+    "reason": "MESHY_API_KEY is bound for published art-pipeline app but unset on this VM; no key invented. Cleanup used gltf-transform + sharp (Blender not installed).",
+    "lockedBriefReady": true,
+    "preferredMode": "image-to-3D after Gemini white-disc plate"
+  },
+  "gardenDiscContract": {
+    "jasmineClass": "White",
+    "discHex": "#F4F0EA",
+    "redHex": "#9E4A38"
+  },
+  "candidates": [
+    {
+      "outPath": "/agent/repos/PaiSho/tools/art-pipeline/sandbox/jasmine-candidates/Tile_Jasmine.candidate.geom.glb",
+      "tag": "geom",
+      "bytes": 364700,
+      "sha256": "63e930e789f6cae41bdcf599b6a269644ad93f23ebf431a48ed0f403e4666a9a",
+      "before": {
+        "nodes": [
+          {
+            "name": "Tile",
+            "mesh": "Cylinder.003",
+            "bounds": {
+              "min": [
+                -0.9999635219573975,
+                -0.04344929754734039,
+                -0.9999635219573975
+              ],
+              "max": [
+                1,
+                0.3565593361854553,
+                0.9999635219573975
+              ],
+              "size": [
+                1.9999635219573975,
+                0.4000086337327957,
+                1.999927043914795
+              ],
+              "verts": 33036,
+              "tris": 11012
+            }
+          },
+          {
+            "name": "Jasmine Face",
+            "mesh": "Curve",
+            "bounds": {
+              "min": [
+                -0.7473267912864685,
+                0.30452024936676025,
+                -0.7523336410522461
+              ],
+              "max": [
+                0.7460723519325256,
+                0.3068847954273224,
+                0.7773836851119995
+              ],
+              "size": [
+                1.4933991432189941,
+                0.002364546060562134,
+                1.5297173261642456
+              ],
+              "verts": 1218,
+              "tris": 406
+            }
+          }
+        ],
+        "mats": [
+          {
+            "name": "Terracotta Rough Red Earth",
+            "base": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metal": 1,
+            "rough": 1
+          },
+          {
+            "name": "Old used ceramic",
+            "base": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metal": 0,
+            "rough": 1
+          }
+        ],
+        "tex": [
+          {
+            "name": "GWC_Terracotta_Coarse_Red_Normal",
+            "mime": "image/jpeg",
+            "bytes": 62644
+          },
+          {
+            "name": "GWC_Terracotta_Coarse_Red_BaseColor",
+            "mime": "image/jpeg",
+            "bytes": 13024
+          },
+          {
+            "name": "GWC_Terracotta_Coarse_Red_Metallic-GWC_Terracotta_Coarse_Red_Roughness",
+            "mime": "image/png",
+            "bytes": 182725
+          },
+          {
+            "name": "ceramic_specular",
+            "mime": "image/jpeg",
+            "bytes": 3337
+          },
+          {
+            "name": "ceramic_normal_opengl",
+            "mime": "image/jpeg",
+            "bytes": 16399
+          },
+          {
+            "name": "ceramic_basecolor_diffuse",
+            "mime": "image/jpeg",
+            "bytes": 42498
+          },
+          {
+            "name": "ceramic_glossiness",
+            "mime": "image/png",
+            "bytes": 219242
+          }
+        ]
+      },
+      "after": {
+        "nodes": [
+          {
+            "name": "Tile",
+            "mesh": "Cylinder.003",
+            "bounds": {
+              "min": [
+                -0.9999635219573975,
+                0,
+                -0.9999635219573975
+              ],
+              "max": [
+                1,
+                0.4000086188316345,
+                0.9999635219573975
+              ],
+              "size": [
+                1.9999635219573975,
+                0.4000086188316345,
+                1.999927043914795
+              ],
+              "verts": 5476,
+              "tris": 2200
+            }
+          },
+          {
+            "name": "Face",
+            "mesh": "Curve",
+            "bounds": {
+              "min": [
+                -0.7473267912864685,
+                0.3976440727710724,
+                -0.7523336410522461
+              ],
+              "max": [
+                0.7460723519325256,
+                0.4000086188316345,
+                0.7773836851119995
+              ],
+              "size": [
+                1.4933991432189941,
+                0.002364546060562134,
+                1.5297173261642456
+              ],
+              "verts": 187,
+              "tris": 406
+            }
+          }
+        ],
+        "mats": [
+          {
+            "name": "WhiteGardenCeramic",
+            "base": [
+              0.9568627450980393,
+              0.9411764705882353,
+              0.9176470588235294,
+              1
+            ],
+            "metal": 0,
+            "rough": 0.55
+          },
+          {
+            "name": "JasmineInlayCeramic",
+            "base": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metal": 0,
+            "rough": 0.72
+          }
+        ],
+        "tex": [
+          {
+            "name": "GWC_Terracotta_Coarse_Red_Normal",
+            "mime": "image/jpeg",
+            "bytes": 41710
+          },
+          {
+            "name": "GWC_Terracotta_Coarse_Red_BaseColor",
+            "mime": "image/jpeg",
+            "bytes": 12999
+          },
+          {
+            "name": "GWC_Terracotta_Coarse_Red_Metallic-GWC_Terracotta_Coarse_Red_Roughness",
+            "mime": "image/png",
+            "bytes": 41435
+          },
+          {
+            "name": "ceramic_specular",
+            "mime": "image/jpeg",
+            "bytes": 1801
+          },
+          {
+            "name": "ceramic_normal_opengl",
+            "mime": "image/jpeg",
+            "bytes": 11056
+          },
+          {
+            "name": "ceramic_basecolor_diffuse",
+            "mime": "image/jpeg",
+            "bytes": 42498
+          },
+          {
+            "name": "ceramic_glossiness",
+            "mime": "image/png",
+            "bytes": 56739
+          }
+        ]
+      },
+      "notes": [
+        "renamed node \"Jasmine Face\" → \"Face\"",
+        "translated Tile mesh Y by 0.0434 (bottom→0)",
+        "lifted Face Y by 0.0931 to sit on disc top",
+        "body material → WhiteGardenCeramic base #F4F0EA, metal=0",
+        "inlay material → JasmineInlayCeramic, metal=0",
+        "resized tex GWC_Terracotta_Coarse_Red_Normal 62644→41710 bytes (max 512)",
+        "resized tex GWC_Terracotta_Coarse_Red_BaseColor 13024→12999 bytes (max 512)",
+        "resized tex GWC_Terracotta_Coarse_Red_Metallic-GWC_Terracotta_Coarse_Red_Roughness 182725→41435 bytes (max 512)",
+        "resized tex ceramic_specular 3337→1801 bytes (max 512)",
+        "resized tex ceramic_normal_opengl 16399→11056 bytes (max 512)",
+        "resized tex ceramic_glossiness 219242→56739 bytes (max 512)",
+        "indexed unindexed tris on Cylinder.003",
+        "indexed unindexed tris on Curve",
+        "simplify Tile Cylinder.003 tris 11012→2200",
+        "Face mesh Curve: index+weld only (preserve inlay silhouette)",
+        "recompute normals after disc simplify"
+      ]
+    },
+    {
+      "outPath": "/agent/repos/PaiSho/tools/art-pipeline/sandbox/jasmine-candidates/Tile_Jasmine.candidate.white-disc.glb",
+      "tag": "white-disc",
+      "bytes": 354580,
+      "sha256": "f79bcedf848c52d2e2850914f8edc326f809c16e4ee7bb73051e34c82741a110",
+      "before": {
+        "nodes": [
+          {
+            "name": "Tile",
+            "mesh": "Cylinder.003",
+            "bounds": {
+              "min": [
+                -0.9999635219573975,
+                -0.04344929754734039,
+                -0.9999635219573975
+              ],
+              "max": [
+                1,
+                0.3565593361854553,
+                0.9999635219573975
+              ],
+              "size": [
+                1.9999635219573975,
+                0.4000086337327957,
+                1.999927043914795
+              ],
+              "verts": 33036,
+              "tris": 11012
+            }
+          },
+          {
+            "name": "Jasmine Face",
+            "mesh": "Curve",
+            "bounds": {
+              "min": [
+                -0.7473267912864685,
+                0.30452024936676025,
+                -0.7523336410522461
+              ],
+              "max": [
+                0.7460723519325256,
+                0.3068847954273224,
+                0.7773836851119995
+              ],
+              "size": [
+                1.4933991432189941,
+                0.002364546060562134,
+                1.5297173261642456
+              ],
+              "verts": 1218,
+              "tris": 406
+            }
+          }
+        ],
+        "mats": [
+          {
+            "name": "Terracotta Rough Red Earth",
+            "base": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metal": 1,
+            "rough": 1
+          },
+          {
+            "name": "Old used ceramic",
+            "base": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metal": 0,
+            "rough": 1
+          }
+        ],
+        "tex": [
+          {
+            "name": "GWC_Terracotta_Coarse_Red_Normal",
+            "mime": "image/jpeg",
+            "bytes": 62644
+          },
+          {
+            "name": "GWC_Terracotta_Coarse_Red_BaseColor",
+            "mime": "image/jpeg",
+            "bytes": 13024
+          },
+          {
+            "name": "GWC_Terracotta_Coarse_Red_Metallic-GWC_Terracotta_Coarse_Red_Roughness",
+            "mime": "image/png",
+            "bytes": 182725
+          },
+          {
+            "name": "ceramic_specular",
+            "mime": "image/jpeg",
+            "bytes": 3337
+          },
+          {
+            "name": "ceramic_normal_opengl",
+            "mime": "image/jpeg",
+            "bytes": 16399
+          },
+          {
+            "name": "ceramic_basecolor_diffuse",
+            "mime": "image/jpeg",
+            "bytes": 42498
+          },
+          {
+            "name": "ceramic_glossiness",
+            "mime": "image/png",
+            "bytes": 219242
+          }
+        ]
+      },
+      "after": {
+        "nodes": [
+          {
+            "name": "Tile",
+            "mesh": "Cylinder.003",
+            "bounds": {
+              "min": [
+                -0.9999635219573975,
+                0,
+                -0.9999635219573975
+              ],
+              "max": [
+                1,
+                0.4000086188316345,
+                0.9999635219573975
+              ],
+              "size": [
+                1.9999635219573975,
+                0.4000086188316345,
+                1.999927043914795
+              ],
+              "verts": 5476,
+              "tris": 2200
+            }
+          },
+          {
+            "name": "Face",
+            "mesh": "Curve",
+            "bounds": {
+              "min": [
+                -0.7473267912864685,
+                0.3976440727710724,
+                -0.7523336410522461
+              ],
+              "max": [
+                0.7460723519325256,
+                0.4000086188316345,
+                0.7773836851119995
+              ],
+              "size": [
+                1.4933991432189941,
+                0.002364546060562134,
+                1.5297173261642456
+              ],
+              "verts": 187,
+              "tris": 406
+            }
+          }
+        ],
+        "mats": [
+          {
+            "name": "WhiteGardenCeramic",
+            "base": [
+              0.9568627450980393,
+              0.9411764705882353,
+              0.9176470588235294,
+              1
+            ],
+            "metal": 0,
+            "rough": 0.55
+          },
+          {
+            "name": "JasmineInlayCeramic",
+            "base": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metal": 0,
+            "rough": 0.72
+          }
+        ],
+        "tex": [
+          {
+            "name": "GWC_Terracotta_Coarse_Red_Normal",
+            "mime": "image/jpeg",
+            "bytes": 41710
+          },
+          {
+            "name": "WhiteGardenCeramic_BaseColor",
+            "mime": "image/jpeg",
+            "bytes": 2881
+          },
+          {
+            "name": "GWC_Terracotta_Coarse_Red_Metallic-GWC_Terracotta_Coarse_Red_Roughness",
+            "mime": "image/png",
+            "bytes": 41435
+          },
+          {
+            "name": "ceramic_specular",
+            "mime": "image/jpeg",
+            "bytes": 1801
+          },
+          {
+            "name": "ceramic_normal_opengl",
+            "mime": "image/jpeg",
+            "bytes": 11056
+          },
+          {
+            "name": "ceramic_basecolor_diffuse",
+            "mime": "image/jpeg",
+            "bytes": 42498
+          },
+          {
+            "name": "ceramic_glossiness",
+            "mime": "image/png",
+            "bytes": 56739
+          }
+        ]
+      },
+      "notes": [
+        "renamed node \"Jasmine Face\" → \"Face\"",
+        "translated Tile mesh Y by 0.0434 (bottom→0)",
+        "lifted Face Y by 0.0931 to sit on disc top",
+        "body material → WhiteGardenCeramic base #F4F0EA, metal=0",
+        "inlay material → JasmineInlayCeramic, metal=0",
+        "tinted terracotta basecolor → warm white ceramic #F4F0EA",
+        "resized tex GWC_Terracotta_Coarse_Red_Normal 62644→41710 bytes (max 512)",
+        "resized tex WhiteGardenCeramic_BaseColor 2961→2881 bytes (max 512)",
+        "resized tex GWC_Terracotta_Coarse_Red_Metallic-GWC_Terracotta_Coarse_Red_Roughness 182725→41435 bytes (max 512)",
+        "resized tex ceramic_specular 3337→1801 bytes (max 512)",
+        "resized tex ceramic_normal_opengl 16399→11056 bytes (max 512)",
+        "resized tex ceramic_glossiness 219242→56739 bytes (max 512)",
+        "indexed unindexed tris on Cylinder.003",
+        "indexed unindexed tris on Curve",
+        "simplify Tile Cylinder.003 tris 11012→2200",
+        "Face mesh Curve: index+weld only (preserve inlay silhouette)",
+        "recompute normals after disc simplify"
+      ]
+    }
+  ],
+  "heroCandidate": "tools/art-pipeline/sandbox/jasmine-candidates/Tile_Jasmine.candidate.glb"
+}
