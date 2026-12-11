@@ -20,6 +20,8 @@ namespace PaiSho.EditorTools
         private const string BoardGlbPath = "Assets/Models/Board/Board.glb";
         private const string BoardResourcesGlbPath = "Assets/Resources/Board/Board.glb";
         private const string BoardPrefabPath = "Assets/Prefabs/Board/Board.prefab";
+        private const string PlayerStandPrefabPath = "Assets/Prefabs/Board/PlayerStand.prefab";
+        private const string PlayerStandResourcesGlbPath = "Assets/Resources/Board/PlayerStand.glb";
 
         /// <summary>Legacy alias — use Pai Sho &gt; Bake Hand Tray Tile Markers from HandTraySlotMarkerSetup.</summary>
         public static void BakeHandTrayTileMarkersFromMenu()
@@ -87,8 +89,9 @@ namespace PaiSho.EditorTools
             boardSurface.transform.SetParent(root.transform, false);
             InstantiateLinkedPrefab(ResolveBoardSourcePath(), boardSurface.transform, "Board");
 
-            InstantiateLinkedPrefab(PlayerStandLoader.ModelAssetPath, root.transform, "PlayerStand");
-            InstantiateLinkedPrefab(PlayerStandLoader.ModelAssetPath, root.transform, "PlayerStandOpponent");
+            string standPath = ResolvePlayerStandSourcePath();
+            InstantiateLinkedPrefab(standPath, root.transform, "PlayerStand");
+            InstantiateLinkedPrefab(standPath, root.transform, "PlayerStandOpponent");
 
             Transform hostStand = root.transform.Find("PlayerStand");
             Transform opponentStand = root.transform.Find("PlayerStandOpponent");
@@ -119,6 +122,19 @@ namespace PaiSho.EditorTools
                 return BoardGlbPath;
 
             return BoardBlendPath;
+        }
+
+        private static string ResolvePlayerStandSourcePath()
+        {
+            // Prefer rebuilt standalone prefab (correct mesh + materials), then Resources GLB,
+            // then local Models bake input. Models/ is gitignored and often missing on Sarasol.
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(PlayerStandPrefabPath) != null)
+                return PlayerStandPrefabPath;
+
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(PlayerStandResourcesGlbPath) != null)
+                return PlayerStandResourcesGlbPath;
+
+            return PlayerStandLoader.ModelAssetPath;
         }
 
         private static GameObject InstantiateLinkedPrefab(string assetPath, Transform parent, string objectName)
