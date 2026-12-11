@@ -224,7 +224,7 @@ namespace PaiSho.Pieces
                         Color tint = WoodTheme.GetOwnerBodyColor(Owner, Type);
                         if (state == "ghost")
                             tint = Color.Lerp(tint, new Color(0.7f, 0.85f, 1f), 0.45f);
-                        WoodTheme.ApplyWood(renderer, tint, WoodTheme.GetGardenBodySmoothness(Type));
+                        WoodTheme.ApplyWood(renderer, tint, WoodTheme.GetOwnerBodySmoothness(Owner));
                     }
 
                     continue;

@@ -3,8 +3,10 @@ using PaiSho.Pieces;
 namespace PaiSho.Domain
 {
     /// <summary>
-    /// Garden-class disc body identity for presentation (not Host/Opponent seat).
-    /// Hex contracts match WoodTheme / A-list materials bar.
+    /// Flower-family identity for Colorblind Assist and taxonomy (RULES white/red flowers).
+    /// Disc body tint is seat jersey via <see cref="GardenDiscColors.HexForSeat"/> —
+    /// Host white ceramic / Opponent terracotta — not this enum.
+    /// Board regions are light / neutral / dark (RULES may still say white/red gardens).
     /// </summary>
     public enum GardenDiscClass
     {
@@ -16,15 +18,15 @@ namespace PaiSho.Domain
     }
 
     /// <summary>
-    /// Non-hue Colorblind Assist stamp for garden class (rim / badge pattern).
-    /// Shape + value, never red-vs-cream hue alone.
+    /// Non-hue Colorblind Assist stamp for flower family (rim / badge pattern).
+    /// Shape + value, never cream-vs-terracotta seat hue alone.
     /// </summary>
     public enum GardenClassAssistMark
     {
         None,
-        /// <summary>White / serene — open continuous rim ring.</summary>
+        /// <summary>Light flower family / serene — open continuous rim ring.</summary>
         OpenRing,
-        /// <summary>Red garden — radial hash bars on the rim.</summary>
+        /// <summary>Dark flower family — radial hash bars on the rim.</summary>
         HashBars,
         /// <summary>Accents — small square edge badge.</summary>
         SquareBadge,
@@ -33,19 +35,26 @@ namespace PaiSho.Domain
     }
 
     /// <summary>
-    /// Pure disc-color contract so runtime tint can hold after WebGL/ASTC compression
-    /// without Meshy-authored albedos. Presentation maps these hexes to Unity colors.
+    /// Seat jersey disc hexes + flower-family assist taxonomy.
+    /// Runtime disc bodies use <see cref="HexForSeat"/> so tint holds after WebGL/ASTC
+    /// without Meshy-authored albedos.
     /// </summary>
     public static class GardenDiscColors
     {
+        /// <summary>Host seat jersey — white ceramic.</summary>
         public const string WhiteHex = "#F4F0EA";
+        /// <summary>Opponent seat jersey — terracotta.</summary>
         public const string RedHex = "#9E4A38";
-        /// <summary>Neutral tea-house glaze — accents must not read as red-garden terracotta.</summary>
+        /// <summary>Neutral tea-house glaze — flower-family taxonomy for accents.</summary>
         public const string AccentNeutralHex = "#D2C8BC";
-        /// <summary>Lotus — serene / white-leaning special.</summary>
+        /// <summary>Lotus — serene / white-leaning special (assist taxonomy).</summary>
         public const string SpecialSereneHex = "#F4F0EA";
-        /// <summary>Orchid — aggressor deep glaze; not seat jersey and not red-garden.</summary>
+        /// <summary>Orchid — aggressor deep glaze (assist taxonomy; not seat jersey).</summary>
         public const string SpecialAggressorHex = "#4A3A42";
+
+        /// <summary>Host white ceramic / Opponent terracotta disc body SoT.</summary>
+        public static string HexForSeat(Seat seat) =>
+            seat == Seat.Host ? WhiteHex : RedHex;
 
         public static GardenDiscClass ClassFor(PieceType type)
         {

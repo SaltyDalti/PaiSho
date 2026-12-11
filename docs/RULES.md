@@ -30,8 +30,7 @@ Two players cultivate a garden on a circular Pai Sho board. You place and move t
 
 - Circular Pai Sho board with a diamond of legal intersections (implemented as a 19×19 point grid with illegal corners cut away).
 - **Ports (gates):** Home, Foreign, East, West, and **Mid** (center).
-- **White Gardens** and **Red Gardens** (light / dark interiors).
-- **Neutral** paths and mixed borders.
+- **Board gardens:** light, dark, and neutral paths (RULES text may still say White/Red Gardens for those regions).
 - Tiles sit on **intersections**, not in square cells.
 
 **Orientation**
@@ -42,6 +41,17 @@ Two players cultivate a garden on a circular Pai Sho board. You place and move t
 | Opponent | North | South | Northern half (not mid-row) |
 
 East / West ports are shared entry points. The mid-row is neither side.
+
+### Tile look (seat jerseys)
+
+Disc body color is **by seat**, not by flower family:
+
+| Seat | Disc body |
+|---|---|
+| Host | White ceramic (`#F4F0EA`) |
+| Opponent | Terracotta (`#9E4A38`) |
+
+Flower faces still show species (Jasmine, Rose, …). “White flowers” / “Red flowers” below are **families** for harmony and garden-landing rules, not seat paint.
 
 ### Reserves
 

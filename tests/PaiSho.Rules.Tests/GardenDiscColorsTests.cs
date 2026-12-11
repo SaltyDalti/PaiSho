@@ -35,6 +35,16 @@ namespace PaiSho.Rules.Tests
             Assert.NotEqual(GardenDiscColors.RedHex, GardenDiscColors.SpecialAggressorHex);
         }
 
+        [Fact]
+        public void HexForSeat_HostWhite_OpponentTerracotta()
+        {
+            Assert.Equal(GardenDiscColors.WhiteHex, GardenDiscColors.HexForSeat(Seat.Host));
+            Assert.Equal(GardenDiscColors.RedHex, GardenDiscColors.HexForSeat(Seat.Opponent));
+            Assert.NotEqual(
+                GardenDiscColors.HexForSeat(Seat.Host),
+                GardenDiscColors.HexForSeat(Seat.Opponent));
+        }
+
         [Theory]
         [InlineData("Terracotta Rough Red Earth", GardenDiscClass.White, false)]
         [InlineData("OpponentBody_Terracotta", GardenDiscClass.White, false)]

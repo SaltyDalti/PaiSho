@@ -86,7 +86,7 @@ namespace PaiSho
             Material whiteAccent = FindThemedMaterial(root, "ceramic", "stone", "marble", "hostbody");
             Material redAccent = FindThemedMaterial(root, "terracotta", "terracota", "opponentbody");
             Color bodyColor = WoodTheme.GetOwnerBodyColor(owner, type);
-            float smoothness = WoodTheme.GetGardenBodySmoothness(type);
+            float smoothness = WoodTheme.GetOwnerBodySmoothness(owner);
 
             bool distinctTemplates = whiteAccent != null &&
                                      redAccent != null &&
@@ -103,14 +103,14 @@ namespace PaiSho
                 Material bodyTemplate = bodyAlbedo;
                 if (bodyTemplate == null)
                 {
-                    // Prefer terracotta template for red-garden flowers, ceramic for white/neutral.
-                    bodyTemplate = PieceRules.IsRedFlower(type)
-                        ? redAccent ?? whiteAccent
-                        : whiteAccent ?? redAccent;
+                    // Prefer seat-matching template: Host ceramic / Opponent terracotta.
+                    bodyTemplate = owner == Player.Host
+                        ? whiteAccent ?? redAccent
+                        : redAccent ?? whiteAccent;
                 }
 
-                // Shared terracotta albedo cannot hold #F4F0EA / #9E4A38 via tint after
-                // WebGL compression — ApplyTexturedTileBody forces solid garden-class discs.
+                // Shared terracotta albedo cannot hold Host white via tint after
+                // WebGL compression — ApplyTexturedTileBody forces solid seat discs.
                 if (bodyTemplate != null &&
                     HasAlbedoTexture(bodyTemplate) &&
                     !NeedsConversion(bodyTemplate))
@@ -129,7 +129,7 @@ namespace PaiSho
                     WoodTheme.ApplyTileBodyColor(renderer, bodyColor, smoothness);
             }
 
-            // Colorblind Assist: non-hue garden-class rim/badge on top of ceramic/terracotta.
+            // Colorblind Assist: non-hue flower-family rim/badge on top of seat ceramic/terracotta.
             WoodTheme.ApplyGardenClassAssistOverlay(root, type);
         }
 
