@@ -1447,11 +1447,13 @@ namespace PaiSho.Board
 
         public GameObject CreateHandVisual(Player owner, PieceType type)
         {
+            // Face seating on trays too — buried inlays (Wheel) and Jasmine Face naming
+            // must read at tray scale (A-list ≤1s species). Disc footprint unchanged.
             GameObject pieceObject = CreatePieceObject(
                 type,
                 out bool fromPrefab,
                 alignBottomToSurface: false,
-                liftFlowerFaces: false,
+                liftFlowerFaces: true,
                 skipCellSpacingFit: true);
             var piece = pieceObject.GetComponent<Piece>() ?? pieceObject.AddComponent<Piece>();
             piece.UsesPrefabVisual = fromPrefab;
@@ -1562,16 +1564,18 @@ namespace PaiSho.Board
                 materialPath = ResolveBlendFallbackPath(type);
 
 #if !UNITY_WEBGL || UNITY_EDITOR
-            PieceMaterialUtility.EnsureMaterials(instance, materialPath, liftFlowerFaces: liftFlowerFaces);
+            PieceMaterialUtility.EnsureMaterials(instance, materialPath, liftFlowerFaces: false);
 #else
             // Same Safari trampoline class as board EnsureMaterials/ToUrpMaterial. Owner tint
             // still lands via ApplyPieceTheme (solid ceramic/terracotta when glTF needs convert).
-            if (liftFlowerFaces)
-                PieceMaterialUtility.EnsureFlowerFacesVisible(instance);
 #endif
             if (type == PieceType.Jasmine)
                 WoodTheme.ApplyJasmineThicknessCorrection(instance);
-            WoodTheme.NormalizeFlowerInlayNames(instance);
+            // Naming + flush Face seating after thickness correction so Jasmine/Wheel inlays sit on disc top.
+            if (liftFlowerFaces)
+                WoodTheme.PrepareTileFacePresentation(instance);
+            else
+                WoodTheme.NormalizeFlowerInlayNames(instance);
             float cellSpacing = boardLayout != null
                 ? boardLayout.CellSpacing
                 : 0.42f;
