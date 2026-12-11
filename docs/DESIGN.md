@@ -59,7 +59,7 @@ That split is what makes `dotnet test` possible on a machine without the editor,
 
 The repository is a local Unity 6 URP match with the title → spring → play → AI or hotseat → ring or forfeit loop described in `docs/SHIP.md`, and a separate pure rules library under `Assets/PaiSho/Runtime/Domain`.
 
-Headless coverage is the xUnit project `tests/PaiSho.Rules.Tests`, which compiles Domain and `PieceType` and is what CI runs. The editor test assembly is present and has no fixtures yet. Online play is the sketch in `docs/match-lifecycle-api.md`. The previous scripts tip remains on `archive/domain-bd58660`.
+Headless coverage is the xUnit project `tests/PaiSho.Rules.Tests`, which compiles Domain and `PieceType` and is what CI runs. That green Domain job is **not** live-match proof — the Trade-offs above still apply, and coordinate handoff uses `BoardCoords.DomainToLiveIndex` / `LiveIndexToDomain` (PR #60). Editor Hotseat + vs-Computer smoke stays mandatory for gameplay/visual PRs (`AGENTS.md` Verification, `docs/SHIP.md`). The editor test assembly is present and has no fixtures yet. Online play is the sketch in `docs/match-lifecycle-api.md`. The previous scripts tip remains on `archive/domain-bd58660`.
 
 `Runtime/Domain` is inside the product assembly and is free of `UnityEngine`. The match the player sees is still applied by the Game and Board managers. `BoardUtils` coordinate conversion is the live call into Domain.
 

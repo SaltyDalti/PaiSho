@@ -1,3 +1,8 @@
+# Domain-only CI. Green here is NOT live-match proof for Harmonic Journey:
+# Domain predicates still diverge from GamePlay managers (docs/DESIGN.md Trade-offs);
+# live↔domain coords via BoardCoords.DomainToLiveIndex / LiveIndexToDomain (PR #60).
+# Gameplay/visual PRs still need Editor Hotseat + vs-Computer smoke (AGENTS.md Verification).
+# Do not invent cloud Unity CI as a substitute overnight.
 name: Rules tests
 
 on:
