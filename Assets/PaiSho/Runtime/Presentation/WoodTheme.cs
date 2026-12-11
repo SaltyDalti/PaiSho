@@ -8,18 +8,27 @@ namespace PaiSho
 {
     public static class WoodTheme
     {
-        // Board surface — hinoki tea-house tones
+        // Board surface — hinoki tea-house tones (hex SoT: Domain.BoardGardenColors).
+        // Light/dark wedge delta is sized for phone foreshortening, not Editor close-ups.
         public static readonly Color TableWood = Hex("#3A2A1C");
         public static readonly Color FrameWood = Hex("#241810");
-        /// <summary>WebGL PlayerStand tint — FrameWood×dark_oak reads as matte black under URP.</summary>
-        public static readonly Color StandWood = Hex("#9A6B45");
-        public static readonly Color LightGardenWood = Hex("#E4CF9A");
-        public static readonly Color DarkGardenWood = Hex("#5C3A22");
-        public static readonly Color NeutralPathWood = Hex("#D8C08A");
-        public static readonly Color PortWood = Hex("#4A3020");
-        public static readonly Color GateWood = Hex("#362218");
+        /// <summary>PlayerStand tint — warm mid oak so crescents read with trays (not matte black).</summary>
+        public static readonly Color StandWood = Hex(BoardGardenColors.StandHex);
+        public static readonly Color LightGardenWood = Hex(BoardGardenColors.LightHex);
+        public static readonly Color DarkGardenWood = Hex(BoardGardenColors.DarkHex);
+        public static readonly Color NeutralPathWood = Hex(BoardGardenColors.NeutralHex);
+        public static readonly Color PortWood = Hex(BoardGardenColors.PortHex);
+        public static readonly Color GateWood = Hex(BoardGardenColors.GateHex);
         public static readonly Color GridLineWood = Hex("#1A120C");
         public static readonly Color BoardBaseWood = Hex("#C4A060");
+
+        /// <summary>
+        /// How hard phone-distance contrast pulls authored GardenLight/Dark albedos toward
+        /// <see cref="LightGardenWood"/> / <see cref="DarkGardenWood"/>.
+        /// </summary>
+        public const float GardenPhoneContrastBlend = 0.42f;
+        /// <summary>Ceremonial gate wood blend so ports separate from garden wedges.</summary>
+        public const float GatePortContrastBlend = 0.55f;
 
         // Tile body — glazed ceramic (white garden class) and terracotta (red garden class).
         // Disc color follows flower garden class, not Host/Opponent seat ownership.
@@ -36,7 +45,7 @@ namespace PaiSho
         public static readonly Color OpponentWood = OpponentTerracotta;
 
         /// <summary>Resting clearance so ceramic tiles sit on the wood rather than clipping into it.</summary>
-        public const float BoardSurfaceRestClearance = 0.012f;
+        public const float BoardSurfaceRestClearance = 0.016f;
 
         public static Material CreateWoodMaterial(Color color, float smoothness = 0.45f)
         {
@@ -445,11 +454,14 @@ namespace PaiSho
             if (layout == null)
                 return root;
 
-            float size = layout.CellSpacing * 0.38f;
+            // Slightly larger than historic 0.38× so ports keep silhouette at phone distance.
+            float size = layout.CellSpacing * 0.44f;
             Vector3 world = layout.GetSurfaceWorldPosition(coordinate, 0.03f);
             root.transform.position = world;
 
-            Color glow = isLegalEntry ? JapaneseTheme.PortGlow : new Color(0.5f, 0.45f, 0.38f, 0.35f);
+            Color glow = isLegalEntry
+                ? JapaneseTheme.PortGlow
+                : new Color(PortWood.r, PortWood.g, PortWood.b, 0.4f);
             var disc = CreateGlowDisc(world, size, glow);
             disc.transform.SetParent(root.transform, false);
             disc.transform.localPosition = Vector3.zero;
@@ -1068,8 +1080,10 @@ namespace PaiSho
             };
         }
 
-        // Keep a clear gap between orthogonal neighbors under far-side foreshortening.
-        public static float GetTileDiameter(float cellSpacing) => cellSpacing * 0.78f;
+        // Footprint under cell spacing — slightly under 0.78 so orthogonal neighbors keep a
+        // visible gap when foreshortened at phone pitch (~18° elevation risk).
+        public const float TileDiameterCellFraction = 0.74f;
+        public static float GetTileDiameter(float cellSpacing) => cellSpacing * TileDiameterCellFraction;
 
         public struct PiecePrefabMetrics
         {
@@ -1387,7 +1401,7 @@ namespace PaiSho
             FitPrefabScaleOnly(root, cellSpacing);
 
             if (alignBottomToSurface)
-                AlignPrefabToSurface(root);
+                SeatOnWoodSurface(root);
             else
                 RecenterPrefabOrigin(root);
         }
@@ -2173,7 +2187,8 @@ namespace PaiSho
                 // readable stand that landed in 85aed35.
                 ApplyWood(renderer, StandWood, 0.42f);
 #else
-                ApplyTexturedWood(renderer, "Scene/dark_oak", FrameWood, 0.45f, 2.2f);
+                // StandWood tint (not FrameWood) so Editor crescents match WebGL trays as one set.
+                ApplyTexturedWood(renderer, "Scene/dark_oak", StandWood, 0.42f, 2.2f);
 #endif
             }
         }
@@ -3012,12 +3027,20 @@ namespace PaiSho
                     continue;
                 }
 
+                if (IsGateRenderer(renderer))
+                {
+                    ApplyGatePortPresentation(renderer);
+                    continue;
+                }
+
                 if (!IsNeutralGardenRenderer(renderer))
                     continue;
 
                 Material material = CreateMaterialInstance(renderer.sharedMaterial);
                 SetMaterialTiling(material, neutralTiling);
                 LightenMaterial(material, neutralLighten);
+                // Keep the path between boosted light/dark wedges so the diamond silhouette holds.
+                BlendMaterialToward(material, NeutralPathWood, 0.22f);
                 AssignRendererMaterial(renderer, material);
             }
 
@@ -3025,6 +3048,103 @@ namespace PaiSho
             // names — GardenLight*/GardenDark* labels disagree with wedges across Y=0 vs Y=90
             // and caused the name/luminance thrash. Idempotent: same quadrant → same bake.
             AssignGardenMaterialsByWorldQuadrant(boardModel, gardenRenderers, gardenMaterials);
+            ApplyPhoneReadableGardenContrast(boardModel, gardenRenderers);
+        }
+
+        /// <summary>
+        /// Pull assigned light/dark garden albedos toward BoardGardenColors so wedges separate
+        /// at phone distance after WebGL/ASTC compression — no Meshy remesh required.
+        /// </summary>
+        private static void ApplyPhoneReadableGardenContrast(
+            GameObject boardModel,
+            System.Collections.Generic.List<Renderer> gardenRenderers)
+        {
+            if (boardModel == null || gardenRenderers == null || gardenRenderers.Count == 0)
+                return;
+
+            Vector3 boardOrigin = boardModel.transform.position;
+            foreach (Renderer renderer in gardenRenderers)
+            {
+                if (renderer == null || renderer.sharedMaterial == null)
+                    continue;
+
+                Vector3 center = renderer.bounds.center;
+                float lx = center.x - boardOrigin.x;
+                float lz = center.z - boardOrigin.z;
+                bool lightQuadrant = (lx * lz) > 0f;
+
+                Material material = CreateMaterialInstance(renderer.sharedMaterial);
+                if (lightQuadrant)
+                {
+                    BlendMaterialToward(material, LightGardenWood, GardenPhoneContrastBlend);
+                    SoftenWoodSmoothness(material, 0.38f);
+                }
+                else
+                {
+                    BlendMaterialToward(material, DarkGardenWood, GardenPhoneContrastBlend);
+                    SoftenWoodSmoothness(material, 0.48f);
+                }
+
+                AssignRendererMaterial(renderer, material);
+            }
+        }
+
+        private static void ApplyGatePortPresentation(Renderer renderer)
+        {
+            if (renderer == null)
+                return;
+
+            Material material = CreateMaterialInstance(renderer.sharedMaterial);
+            if (material == null)
+            {
+                ApplyWood(renderer, PortWood, 0.5f);
+                return;
+            }
+
+            BlendMaterialToward(material, PortWood, GatePortContrastBlend);
+            SoftenWoodSmoothness(material, 0.52f);
+            AssignRendererMaterial(renderer, material);
+        }
+
+        private static void BlendMaterialToward(Material material, Color target, float amount)
+        {
+            if (material == null || amount <= 0f)
+                return;
+
+            float t = Mathf.Clamp01(amount);
+            if (material.HasProperty("_BaseColor"))
+            {
+                Color color = material.GetColor("_BaseColor");
+                material.SetColor("_BaseColor", Color.Lerp(color, target, t));
+            }
+            else
+            {
+                material.color = Color.Lerp(material.color, target, t);
+            }
+        }
+
+        private static void SoftenWoodSmoothness(Material material, float smoothness)
+        {
+            if (material == null || !material.HasProperty("_Smoothness"))
+                return;
+
+            material.SetFloat("_Smoothness", Mathf.Clamp01(smoothness));
+        }
+
+        private static bool IsGateRenderer(Renderer renderer)
+        {
+            if (renderer == null)
+                return false;
+
+            string objectName = renderer.gameObject.name;
+            if (string.IsNullOrEmpty(objectName))
+                return false;
+
+            return objectName.IndexOf("GateHome", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || objectName.IndexOf("GateForeign", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || objectName.IndexOf("GateEast", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || objectName.IndexOf("GateWest", System.StringComparison.OrdinalIgnoreCase) >= 0
+                || objectName.Equals("Gate", System.StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

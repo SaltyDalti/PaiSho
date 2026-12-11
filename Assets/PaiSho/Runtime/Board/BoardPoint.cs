@@ -277,30 +277,33 @@ namespace PaiSho.Board
 
         private static void EnsurePortMaterial(bool gameplay)
         {
+            // Ceremonial gold-kiss on PortWood so gates read when F8 markers are on.
             var color = gameplay
-                ? new Color(0.92f, 0.76f, 0.32f, 0.75f)
+                ? new Color(0.88f, 0.7f, 0.28f, 0.82f)
                 : new Color(1f, 0.85f, 0.15f, 0.95f);
 
             if (portMarkerMaterial == null)
                 portMarkerMaterial = WoodTheme.CreateMarkerMaterial(color, gameplay);
 
-            WoodTheme.UpdateMarkerMaterial(portMarkerMaterial, color, gameplay ? 1f : 1.4f);
+            WoodTheme.UpdateMarkerMaterial(portMarkerMaterial, color, gameplay ? 1.15f : 1.4f);
         }
 
         private static void EnsureGardenMaterials(bool gameplay)
         {
             if (lightGardenMaterial == null)
             {
+                Color lightWood = WoodTheme.LightGardenWood;
                 var light = gameplay
-                    ? new Color(0.95f, 0.88f, 0.62f, 0.62f)
+                    ? new Color(lightWood.r, lightWood.g, lightWood.b, 0.68f)
                     : new Color(0.95f, 0.9f, 0.55f, 0.9f);
                 lightGardenMaterial = WoodTheme.CreateMarkerMaterial(light, gameplay);
             }
 
             if (darkGardenMaterial == null)
             {
+                Color darkWood = WoodTheme.DarkGardenWood;
                 var dark = gameplay
-                    ? new Color(0.55f, 0.38f, 0.3f, 0.62f)
+                    ? new Color(darkWood.r, darkWood.g, darkWood.b, 0.7f)
                     : new Color(0.35f, 0.55f, 0.95f, 0.9f);
                 darkGardenMaterial = WoodTheme.CreateMarkerMaterial(dark, gameplay);
             }
