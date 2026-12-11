@@ -1,0 +1,16 @@
+PROJECT: Harmonic Journey / PaiSho (Unity URP garden board game)
+ASSET_SLOT: Tile_Jasmine
+PIECE_TYPE: Jasmine
+GARDEN_CLASS: White
+DISC_BODY_HEX: #F4F0EA
+ICON_INLAY: Low-relief jasmine blossom mark only; disc carries white garden class color
+SILHOUETTE: top-down ceramic disc with low-relief inlay; keep circular tile footprint; readable at tray scale
+STYLE: hinoki tea-house ceramic; warm museum glaze; not neon; not purple chrome; not Skud sticker art; not dark-cyber
+MESH_GOAL: clean game-ready tile; single readable object; no scene furniture; no extra boards
+TOPOLOGY_HINT: prefer moderate poly for mobile/WebGL; avoid hair/particles/ultra-thin stems that break at tray scale
+INPUT_MODE: image-to-3D (preferred) | text-to-3D only if no plate
+REFERENCE_PLATES: tools/art-pipeline/sandbox/jasmine-candidates/textures/WhiteGardenCeramic_BaseColor.jpg (interim tint); prefer new Gemini orthographic plate before Meshy burn
+NEGATIVE: Host/Opponent team jerseys; seat-colored discs; square chess pieces; Skud arrange/plant props; watermarks; multiple tiles in one mesh; redesigning the point lattice; red terracotta body for white flower
+OUTPUT: GLB draft for Blender cleanup → Unity Resources/PieceVisuals/Tile_Jasmine.glb (coordinated drop-in only)
+LICENSE_NOTE: generated for Harmonic Journey / owned for this Project
+DO_NOT: change garden rules; invent new piece types; rename the slot; burn Meshy without §3 gate
