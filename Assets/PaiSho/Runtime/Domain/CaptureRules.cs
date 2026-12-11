@@ -32,7 +32,10 @@ namespace PaiSho.Domain
     /// </summary>
     public static class CaptureRules
     {
-        /// <summary>Boat and Knotweed are immune during Summer (house extras only).</summary>
+        /// <summary>
+        /// Boat and Knotweed are immune during Summer (house extras only).
+        /// Live <c>Piece.CanBeCaptured</c> delegates here after its gate check.
+        /// </summary>
         public static bool CanBeCaptured(PieceType type, GardenSeason season)
         {
             if (!MatchRules.HouseExtrasEnabled)
@@ -48,10 +51,10 @@ namespace PaiSho.Domain
         }
 
         /// <summary>
-        /// Autumn reds resist disharmony (see Piece.CanBeDisharmonized). Live landing capture
-        /// applies this via LegalMoveCalculator.CanCapture → defender.CanBeDisharmonized().
-        /// This Domain adjacent-capture path (<see cref="EvaluatePair"/>) does not call it.
-        /// Parked when house extras are off.
+        /// Autumn reds resist disharmony. Live <c>Piece.CanBeDisharmonized</c> delegates here;
+        /// landing capture applies it via LegalMoveCalculator.CanCapture.
+        /// This Domain adjacent-capture path (<see cref="EvaluatePair"/>) still does not call it
+        /// (adjacent model ≠ Unity / RULES.md). Parked when house extras are off.
         /// </summary>
         public static bool CanBeDisharmonized(PieceType type, GardenSeason season)
         {

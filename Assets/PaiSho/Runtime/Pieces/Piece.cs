@@ -122,31 +122,31 @@ namespace PaiSho.Pieces
 
         public bool CanBeCaptured()
         {
+            // Live-only: pieces on ports/gates cannot be captured by landing.
             if (BoardUtils.IsGate(BoardCoordinate))
                 return false;
 
-            if (!MatchRules.HouseExtrasEnabled || SeasonManager.Instance == null)
-                return true;
+            // Season immunity SoT: Domain CaptureRules (house extras; parked when off).
+            if (SeasonManager.Instance == null)
+                return CaptureRules.CanBeCaptured(Type, GardenSeason.Spring);
 
-            Season current = SeasonManager.Instance.GetCurrentSeason();
-            if (current == Season.Summer && (Type == PieceType.Boat || Type == PieceType.Knotweed))
-                return false;
-
-            return true;
+            return CaptureRules.CanBeCaptured(Type, ToGardenSeason(SeasonManager.Instance.GetCurrentSeason()));
         }
 
         public bool CanBeDisharmonized()
         {
-            if (!MatchRules.HouseExtrasEnabled || SeasonManager.Instance == null)
-                return true;
+            // Season resistance SoT: Domain CaptureRules (house extras; parked when off).
+            if (SeasonManager.Instance == null)
+                return CaptureRules.CanBeDisharmonized(Type, GardenSeason.Spring);
 
-            Season current = SeasonManager.Instance.GetCurrentSeason();
-            if (current == Season.Autumn &&
-                (Type == PieceType.Rose || Type == PieceType.Chrysanthemum || Type == PieceType.Rhododendron))
-                return false;
-
-            return true;
+            return CaptureRules.CanBeDisharmonized(
+                Type,
+                ToGardenSeason(SeasonManager.Instance.GetCurrentSeason()));
         }
+
+        /// <summary>Live Season enum mirrors GardenSeason ordinals (Spring=0 … Winter=3).</summary>
+        private static GardenSeason ToGardenSeason(Season season) =>
+            (GardenSeason)(int)season;
 
         public int GetScoreValue()
         {
