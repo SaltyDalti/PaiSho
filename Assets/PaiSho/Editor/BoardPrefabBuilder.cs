@@ -10,7 +10,8 @@ namespace PaiSho.EditorTools
     /// </summary>
     public static class BoardPrefabBuilder
     {
-        private const string GlbPath = "Assets/Models/Board/Board.glb";
+        private const string ModelsGlbPath = "Assets/Models/Board/Board.glb";
+        private const string ResourcesGlbPath = "Assets/Resources/Board/Board.glb";
         private const string PrefabPath = "Assets/Prefabs/Board/Board.prefab";
 
         [MenuItem("Pai Sho/Rebuild Board Prefab From GLB")]
@@ -37,12 +38,26 @@ namespace PaiSho.EditorTools
             };
         }
 
+        private static string ResolveGlbPath()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(ResourcesGlbPath) != null)
+                return ResourcesGlbPath;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(ModelsGlbPath) != null)
+                return ModelsGlbPath;
+            return null;
+        }
+
         public static bool Rebuild(out string message)
         {
-            GameObject glb = AssetDatabase.LoadAssetAtPath<GameObject>(GlbPath);
+            string glbPath = ResolveGlbPath();
+            GameObject glb = glbPath != null
+                ? AssetDatabase.LoadAssetAtPath<GameObject>(glbPath)
+                : null;
             if (glb == null)
             {
-                message = $"Missing board GLB at {GlbPath}. Export Board.glb first.";
+                message =
+                    $"Missing board GLB at {ResourcesGlbPath} (or local {ModelsGlbPath}). " +
+                    "Resources/Board/Board.glb is the checked-in source.";
                 return false;
             }
 
@@ -54,7 +69,7 @@ namespace PaiSho.EditorTools
 
             if (instance == null)
             {
-                message = $"Could not instantiate {GlbPath}";
+                message = $"Could not instantiate {glbPath}";
                 return false;
             }
 
@@ -80,7 +95,7 @@ namespace PaiSho.EditorTools
                 AssetDatabase.ImportAsset(PrefabPath, ImportAssetOptions.ForceUpdate);
 
                 message =
-                    $"Rebuilt {PrefabPath} from {GlbPath} with materials. " +
+                    $"Rebuilt {PrefabPath} from {glbPath} with materials. " +
                     "Drag this prefab into the scene (not Board.blend).";
                 return true;
             }
