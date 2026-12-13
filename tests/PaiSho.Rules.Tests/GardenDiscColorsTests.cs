@@ -19,8 +19,9 @@ namespace PaiSho.Rules.Tests
         [InlineData(PieceType.Wheel, GardenDiscClass.AccentNeutral, GardenDiscColors.AccentNeutralHex)]
         [InlineData(PieceType.Lotus, GardenDiscClass.SpecialSerene, GardenDiscColors.SpecialSereneHex)]
         [InlineData(PieceType.Orchid, GardenDiscClass.SpecialAggressor, GardenDiscColors.SpecialAggressorHex)]
-        public void ClassAndHex_MatchGardenContract(PieceType type, GardenDiscClass expectedClass, string expectedHex)
+        public void ClassAndHex_MatchFlowerFamilyTaxonomy(PieceType type, GardenDiscClass expectedClass, string expectedHex)
         {
+            // Taxonomy / Colorblind Assist anchors only — disc bodies use HexForSeat.
             Assert.Equal(expectedClass, GardenDiscColors.ClassFor(type));
             Assert.Equal(expectedHex, GardenDiscColors.HexFor(type));
             Assert.Equal(expectedHex, GardenDiscColors.HexFor(expectedClass));
@@ -43,6 +44,27 @@ namespace PaiSho.Rules.Tests
             Assert.NotEqual(
                 GardenDiscColors.HexForSeat(Seat.Host),
                 GardenDiscColors.HexForSeat(Seat.Opponent));
+        }
+
+        [Fact]
+        public void SeatJersey_IsOwnerNotFlowerFamily()
+        {
+            // Disc body SoT is HexForSeat. Flower-family HexFor is taxonomy/assist only.
+            Assert.NotEqual(GardenDiscColors.ClassFor(PieceType.Jasmine), GardenDiscColors.ClassFor(PieceType.Rose));
+
+            // Host Rose disc body ≠ Rose-family taxonomy hex (would be terracotta-by-class).
+            Assert.NotEqual(
+                GardenDiscColors.HexForSeat(Seat.Host),
+                GardenDiscColors.HexFor(PieceType.Rose));
+
+            // Opponent Jasmine disc body ≠ Jasmine-family taxonomy hex (would be ceramic-by-class).
+            Assert.NotEqual(
+                GardenDiscColors.HexForSeat(Seat.Opponent),
+                GardenDiscColors.HexFor(PieceType.Jasmine));
+
+            // Seat jersey hexes stay Host ceramic / Opponent terracotta regardless of family.
+            Assert.Equal(GardenDiscColors.WhiteHex, GardenDiscColors.HexForSeat(Seat.Host));
+            Assert.Equal(GardenDiscColors.RedHex, GardenDiscColors.HexForSeat(Seat.Opponent));
         }
 
         [Theory]

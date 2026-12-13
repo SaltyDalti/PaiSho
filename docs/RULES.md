@@ -55,12 +55,12 @@ Flower faces still show species (Jasmine, Rose, …). “White flowers” / “R
 
 ### Reserves
 
-Each player has **54 tiles**:
+Each seat has an **identical full reserve of 54 tiles** (Host and Opponent share the same bag composition — neither seat is “white flowers only” or “red flowers only”):
 
 | Group | Tiles | Count each |
 |---|---|---|
-| White flowers | Jasmine, Lily, Jade | 6 |
-| Red flowers | Rose, Chrysanthemum, Rhododendron | 6 |
+| White flowers (family) | Jasmine, Lily, Jade | 6 |
+| Red flowers (family) | Rose, Chrysanthemum, Rhododendron | 6 |
 | Accents | Knotweed, Wheel, Rock, Boat | 3 |
 | Specials | White Lotus, Dragon Orchid | 3 |
 
