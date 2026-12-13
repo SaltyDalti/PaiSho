@@ -124,7 +124,12 @@ namespace PaiSho.Game
 
             if (!MovementManager.Instance.CanMoveTile(piece))
             {
-                GameplayFeedback.ShowError("You've already moved this turn — spend momentum to move again.");
+                string blocked = PlacementValidator.Instance != null
+                    ? PlacementValidator.Instance.ExplainCannotMove(piece)
+                    : PlacementValidator.FormatMoveDenyReason(
+                        MovementManager.Instance.GetMoveDenyReason(piece), piece.Type);
+                GameplayFeedback.ShowError(
+                    blocked ?? "You've already moved this turn — spend momentum to move again.");
                 return false;
             }
 

@@ -362,6 +362,13 @@ namespace PaiSho.Game
             LegalMoveHighlighter.Instance?.ShowSelectedPiece(piece);
             RefreshHighlights();
 
+            // Selecting a drained / immovable tile to move should say why — not "already moved".
+            if (piece != null && PlacementValidator.Instance != null)
+            {
+                string blocked = PlacementValidator.Instance.ExplainCannotMove(piece);
+                if (!string.IsNullOrEmpty(blocked))
+                    GameplayFeedback.ShowError(blocked);
+            }
         }
 
         public void ClearSelection()
