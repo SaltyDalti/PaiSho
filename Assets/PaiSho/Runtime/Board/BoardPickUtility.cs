@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using PaiSho.Game;
 using PaiSho.Pieces;
@@ -15,6 +16,72 @@ namespace PaiSho.Board
         public const float ScreenPickRadiusPixels = 96f;
         public const float ScreenPiecePickRadiusPixels = 120f;
         public const float ScreenHandPickRadiusPixels = 110f;
+
+        /// <summary>
+        /// When a resolved cell is not legal but a legal landing is closer to the pointer,
+        /// retarget to that legal cell. Keeps intentional illegal taps (farther than the
+        /// nearest legal highlight) so garden / disharmony toasts still fire.
+        /// </summary>
+        public static int PreferCloserLegalCoordinate(
+            Camera camera,
+            Vector2 screenPosition,
+            BoardLayout layout,
+            int resolvedCoordinate,
+            IEnumerable<int> legalCoordinates)
+        {
+            if (camera == null || layout == null || legalCoordinates == null)
+                return resolvedCoordinate;
+
+            var legalSet = legalCoordinates as ISet<int>;
+            HashSet<int> ownedSet = null;
+            if (legalSet == null)
+            {
+                ownedSet = new HashSet<int>(legalCoordinates);
+                legalSet = ownedSet;
+            }
+
+            if (legalSet.Count == 0 || legalSet.Contains(resolvedCoordinate))
+                return resolvedCoordinate;
+
+            if (!TryGetScreenDistance(
+                    camera,
+                    screenPosition,
+                    layout.GetSurfaceWorldPosition(resolvedCoordinate),
+                    out float resolvedDistance))
+            {
+                resolvedDistance = float.MaxValue;
+            }
+
+            float bestLegalDistance = float.MaxValue;
+            int bestLegal = -1;
+            foreach (int coordinate in legalSet)
+            {
+                if (!BoardUtils.IsValidPointCoordinate(coordinate))
+                    continue;
+
+                if (!TryGetScreenDistance(
+                        camera,
+                        screenPosition,
+                        layout.GetSurfaceWorldPosition(coordinate),
+                        out float distance))
+                    continue;
+
+                if (distance < bestLegalDistance)
+                {
+                    bestLegalDistance = distance;
+                    bestLegal = coordinate;
+                }
+            }
+
+            if (bestLegal < 0)
+                return resolvedCoordinate;
+
+            // Pointer closer to a legal highlight than to the snapped illegal cell.
+            if (bestLegalDistance < resolvedDistance)
+                return bestLegal;
+
+            return resolvedCoordinate;
+        }
 
         public static bool TryResolveCoordinate(
             Camera camera,

@@ -25,16 +25,19 @@ namespace PaiSho.Game
         }
 
         private static bool skipDisharmonyCheck;
+        private static bool skipGardenCheck;
 
         public static List<LegalMove> GetLegalMoves(Piece piece)
         {
             skipDisharmonyCheck = false;
+            skipGardenCheck = false;
             return ComputeLegalMoves(piece);
         }
 
         public static List<LegalMove> GetLegalMovesIgnoringDisharmony(Piece piece)
         {
             skipDisharmonyCheck = true;
+            skipGardenCheck = false;
             try
             {
                 return ComputeLegalMoves(piece);
@@ -45,9 +48,39 @@ namespace PaiSho.Game
             }
         }
 
+        /// <summary>
+        /// Geometry + occupancy only — skips friendly disharmony and garden color bans.
+        /// Used to surface garden-blocked destinations that otherwise vanish from move lists.
+        /// </summary>
+        public static List<LegalMove> GetLegalMovesIgnoringLandingBans(Piece piece)
+        {
+            skipDisharmonyCheck = true;
+            skipGardenCheck = true;
+            try
+            {
+                return ComputeLegalMoves(piece);
+            }
+            finally
+            {
+                skipDisharmonyCheck = false;
+                skipGardenCheck = false;
+            }
+        }
+
         public static bool IsReachableIgnoringDisharmony(Piece piece, int coordinate)
         {
             foreach (LegalMove move in GetLegalMovesIgnoringDisharmony(piece))
+            {
+                if (move.Coordinate == coordinate)
+                    return true;
+            }
+
+            return false;
+        }
+
+        public static bool IsReachableIgnoringLandingBans(Piece piece, int coordinate)
+        {
+            foreach (LegalMove move in GetLegalMovesIgnoringLandingBans(piece))
             {
                 if (move.Coordinate == coordinate)
                     return true;
@@ -82,7 +115,9 @@ namespace PaiSho.Game
                 legal.Add(move.Coordinate);
 
             var blocked = new List<int>();
-            foreach (LegalMove move in GetLegalMovesIgnoringDisharmony(piece))
+            // Must ignore garden bans in the probe set — otherwise dark/light-only cells never appear
+            // and garden-blocked markers / toasts stay dead (HJ-152 Jade 275→274/273/272).
+            foreach (LegalMove move in GetLegalMovesIgnoringLandingBans(piece))
             {
                 if (legal.Contains(move.Coordinate))
                     continue;
@@ -459,16 +494,19 @@ namespace PaiSho.Game
             if (BoardUtils.IsPort(coordinate))
                 return false;
 
-            switch (landing)
+            if (!skipGardenCheck)
             {
-                case GardenLanding.AvoidDark:
-                    if (BoardUtils.IsRedOnlyGarden(coordinate))
-                        return false;
-                    break;
-                case GardenLanding.AvoidLight:
-                    if (BoardUtils.IsWhiteOnlyGarden(coordinate))
-                        return false;
-                    break;
+                switch (landing)
+                {
+                    case GardenLanding.AvoidDark:
+                        if (BoardUtils.IsRedOnlyGarden(coordinate))
+                            return false;
+                        break;
+                    case GardenLanding.AvoidLight:
+                        if (BoardUtils.IsWhiteOnlyGarden(coordinate))
+                            return false;
+                        break;
+                }
             }
 
             if (!skipDisharmonyCheck && IsDestinationInDisharmony(piece, coordinate))

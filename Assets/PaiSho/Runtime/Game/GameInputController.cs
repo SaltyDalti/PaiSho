@@ -84,6 +84,23 @@ namespace PaiSho.Game
             if (!BoardManager.Instance.TryResolveCoordinate(ray, pointer, out int coordinate))
                 return;
 
+            BoardLayout layout = BoardManager.Instance.GetBoardLayout();
+            if (SelectedBoardPiece != null &&
+                layout != null &&
+                PlacementValidator.Instance != null)
+            {
+                var legal = new HashSet<int>();
+                foreach (LegalMove move in PlacementValidator.Instance.GetLegalMoves(SelectedBoardPiece))
+                    legal.Add(move.Coordinate);
+
+                coordinate = BoardPickUtility.PreferCloserLegalCoordinate(
+                    mainCamera,
+                    pointer,
+                    layout,
+                    coordinate,
+                    legal);
+            }
+
             HandleBoardClick(coordinate);
         }
 

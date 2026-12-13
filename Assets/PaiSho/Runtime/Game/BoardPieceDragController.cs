@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using PaiSho;
@@ -176,8 +177,9 @@ namespace PaiSho.Game
             Ray ray = Camera.main.ScreenPointToRay(pointer);
             if (TryGetBoardDragTarget(ray, pointer, out int coordinate, out Vector3 boardPosition))
             {
+                coordinate = PreferLegalMoveCoordinate(dragPiece, pointer, coordinate);
                 hoverCoordinate = coordinate;
-                dragTargetPosition = boardPosition;
+                dragTargetPosition = PieceMotion.GetBoardHoverPosition(coordinate);
                 return;
             }
 
@@ -214,6 +216,9 @@ namespace PaiSho.Game
 
             Ray ray = Camera.main.ScreenPointToRay(pointer);
             bool resolved = BoardManager.Instance.TryResolveCoordinate(ray, pointer, out int coordinate);
+            if (resolved)
+                coordinate = PreferLegalMoveCoordinate(piece, pointer, coordinate);
+
             if (resolved &&
                 TileSelector.Instance != null &&
                 TileSelector.Instance.TryMoveTile(piece, coordinate))
@@ -242,7 +247,38 @@ namespace PaiSho.Game
             if (!BoardManager.Instance.TryResolveCoordinate(ray, pointer, out int coordinate))
                 return;
 
+            Piece selected = GameInputController.Instance != null
+                ? GameInputController.Instance.SelectedBoardPiece
+                : null;
+            if (selected != null)
+                coordinate = PreferLegalMoveCoordinate(selected, pointer, coordinate);
+
             GameInputController.Instance?.HandleBoardClick(coordinate);
+        }
+
+        private int PreferLegalMoveCoordinate(Piece piece, Vector2 pointer, int resolvedCoordinate)
+        {
+            if (piece == null ||
+                Camera.main == null ||
+                PlacementValidator.Instance == null)
+                return resolvedCoordinate;
+
+            BoardLayout boardLayout = layout;
+            if (boardLayout == null && BoardManager.Instance != null)
+                boardLayout = BoardManager.Instance.GetBoardLayout();
+            if (boardLayout == null)
+                return resolvedCoordinate;
+
+            var legal = new HashSet<int>();
+            foreach (LegalMove move in PlacementValidator.Instance.GetLegalMoves(piece))
+                legal.Add(move.Coordinate);
+
+            return BoardPickUtility.PreferCloserLegalCoordinate(
+                Camera.main,
+                pointer,
+                boardLayout,
+                resolvedCoordinate,
+                legal);
         }
 
         private void ApplyDragVisual()

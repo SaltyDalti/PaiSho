@@ -84,5 +84,32 @@ namespace PaiSho.Rules.Tests
             Assert.True(GardenRules.AllowsFlowerColor(whiteFlower: true, coordinate));
             Assert.True(GardenRules.AllowsFlowerColor(whiteFlower: false, coordinate));
         }
+
+        /// <summary>
+        /// HJ-152 smoke: Host Jade on mixed 275 walking west toward neutral 271.
+        /// Dark-only 274/273/272 are geometrically on the ortho path but illegal landings
+        /// for white flowers — live must toast garden, not generic "can't reach".
+        /// </summary>
+        [Theory]
+        [InlineData(274)]
+        [InlineData(273)]
+        [InlineData(272)]
+        public void JadeWestCorridor_DarkOnly_RejectsWhite(int coordinate)
+        {
+            Assert.Equal(GardenZone.Dark, GardenRules.Classify(coordinate));
+            Assert.False(GardenRules.AllowsFlowerColor(whiteFlower: true, coordinate));
+            Assert.True(GardenRules.AllowsFlowerColor(whiteFlower: false, coordinate));
+        }
+
+        [Theory]
+        [InlineData(275)] // mixed mid-axis
+        [InlineData(271)] // neutral beyond dark corridor
+        [InlineData(270)]
+        public void JadeWestCorridor_MixedOrNeutral_AllowsWhite(int coordinate)
+        {
+            GardenZone zone = GardenRules.Classify(coordinate);
+            Assert.True(zone == GardenZone.Mixed || zone == GardenZone.Neutral, zone.ToString());
+            Assert.True(GardenRules.AllowsFlowerColor(whiteFlower: true, coordinate));
+        }
     }
 }
