@@ -1091,13 +1091,28 @@ namespace PaiSho
             };
         }
 
-        // Footprint under cell spacing. Gate-calibrated CellSpacing is ~0.480 with authored
-        // board scale 0.5; SampleTile localScale 0.467 under stand 0.5 yields ~0.467 world
-        // diameter (mesh ~2u). Fraction 0.97 → ~0.466 so board seats match tray/world size.
-        // HJ-94 used 0.74 (~0.356) which made PlaceRoutine FitPrefab shrink discs to ~76% of
-        // tray diameter — Editor smoke: placed discs looked undersized vs hand.
-        public const float TileDiameterCellFraction = 0.97f;
-        public static float GetTileDiameter(float cellSpacing) => cellSpacing * TileDiameterCellFraction;
+        // Shared FitPrefab diameter SoT (tray + board). Authored SampleTile under stand 0.5
+        // with unit-mesh XZ ≈ 2 yields world diameter ≈ 0.467. Gate-calibrated CellSpacing is
+        // ~0.480; HJ-149 used fraction 0.97 (~0.466) which left a ~0.25% planar undersize vs
+        // SampleTile. Prefer the authored tray diameter, clamped so neighbors keep a hairline.
+        // HJ-94's 0.74 (~0.356) made PlaceRoutine shrink discs to ~76% of tray.
+        public const float StandardTileMeshXZDiameter = 2f;
+        public const float TileDiameterCellFraction = 0.995f;
+
+        /// <summary>
+        /// World XZ diameter of a tray disc at authored SampleTile pose (stand 0.5 × sample scale).
+        /// </summary>
+        public static float GetAuthoredTrayTileWorldDiameter() =>
+            StandardTileMeshXZDiameter
+            * HandTrayAlignmentDefaults.AuthoredStandLocalScale
+            * HandTrayAlignmentDefaults.AuthoredSampleTileLocalScale.x;
+
+        public static float GetTileDiameter(float cellSpacing)
+        {
+            float authored = GetAuthoredTrayTileWorldDiameter();
+            float cellCap = cellSpacing * TileDiameterCellFraction;
+            return Mathf.Min(authored, cellCap);
+        }
 
         public struct PiecePrefabMetrics
         {
