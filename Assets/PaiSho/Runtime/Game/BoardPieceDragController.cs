@@ -171,6 +171,8 @@ namespace PaiSho.Game
             if (dragPiece == null || Camera.main == null || layout == null)
                 return;
 
+            BoardCameraController.Active?.FollowDragPointer(pointer);
+
             Ray ray = Camera.main.ScreenPointToRay(pointer);
             if (TryGetBoardDragTarget(ray, pointer, out int coordinate, out Vector3 boardPosition))
             {
