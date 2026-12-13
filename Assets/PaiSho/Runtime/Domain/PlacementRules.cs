@@ -27,6 +27,12 @@ namespace PaiSho.Domain
         public bool HasReserveAvailable { get; }
         /// <summary>True after hold release (3 finished Play turns) — Lotus / Orchid.</summary>
         public bool SpecialTilesUnlocked { get; }
+        /// <summary>
+        /// How <see cref="Coordinate"/> is encoded. Default <see cref="BoardEncoding.Domain"/>
+        /// (LanHost / BoardCoords.LegalPoints). Unity BoardUtils callers must pass
+        /// <see cref="BoardEncoding.Live"/>.
+        /// </summary>
+        public BoardEncoding Encoding { get; }
 
         public PlacementIntent(
             MatchPhase phase,
@@ -45,6 +51,25 @@ namespace PaiSho.Domain
             int coordinate,
             bool hasReserveAvailable,
             bool specialTilesUnlocked)
+            : this(
+                phase,
+                seat,
+                type,
+                coordinate,
+                hasReserveAvailable,
+                specialTilesUnlocked,
+                BoardEncoding.Domain)
+        {
+        }
+
+        public PlacementIntent(
+            MatchPhase phase,
+            Seat seat,
+            PieceType type,
+            int coordinate,
+            bool hasReserveAvailable,
+            bool specialTilesUnlocked,
+            BoardEncoding encoding)
         {
             Phase = phase;
             Seat = seat;
@@ -52,6 +77,7 @@ namespace PaiSho.Domain
             Coordinate = coordinate;
             HasReserveAvailable = hasReserveAvailable;
             SpecialTilesUnlocked = specialTilesUnlocked;
+            Encoding = encoding;
         }
     }
 
@@ -74,9 +100,10 @@ namespace PaiSho.Domain
 
     /// <summary>
     /// Deterministic placement legality (RULES.md / live PlacementValidator + PieceRules).
-    /// Spring: any basic flower, own side, GardenRules color (live mid=180 ints).
+    /// Spring: any basic flower, own side, GardenRules color.
     /// Play: basic flowers enter via designated ports; accents by site; Lotus/Orchid after hold.
     /// Occupancy is injected for Unity/tests.
+    /// Coordinates are Domain stride-20 by default; Unity must set <see cref="BoardEncoding.Live"/>.
     /// </summary>
     public static class PlacementRules
     {
@@ -93,24 +120,30 @@ namespace PaiSho.Domain
             seat == Seat.Host ? GardenRules.NorthGate : GardenRules.SouthGate;
 
         /// <summary>
-        /// Host plays from negative Z (encoded rows 0..8); Opponent from positive Z (10..18).
-        /// Row 9 is the center line (z = 0) and is neither side.
+        /// Host plays from negative Z; Opponent from positive Z. Center line z=0 is neither side.
+        /// Default encoding is Domain (stride-20). Pass <see cref="BoardEncoding.Live"/> for BoardUtils ints.
         /// </summary>
-        public static bool IsOnOpponentSide(int coordinate, Seat seat)
+        public static bool IsOnOpponentSide(
+            int coordinate,
+            Seat seat,
+            BoardEncoding encoding = BoardEncoding.Domain)
         {
-            int row = SideRow(coordinate);
+            int z = GardenZ(coordinate, encoding);
             if (seat == Seat.Host)
-                return row > 9;
-            return row < 9;
+                return z > 0;
+            return z < 0;
         }
 
         /// <summary>Own half only — center row is neither side (spring / Lotus).</summary>
-        public static bool IsOnOwnSide(int coordinate, Seat seat)
+        public static bool IsOnOwnSide(
+            int coordinate,
+            Seat seat,
+            BoardEncoding encoding = BoardEncoding.Domain)
         {
-            int row = SideRow(coordinate);
-            if (row == 9)
+            int z = GardenZ(coordinate, encoding);
+            if (z == 0)
                 return false;
-            return !IsOnOpponentSide(coordinate, seat);
+            return !IsOnOpponentSide(coordinate, seat, encoding);
         }
 
         public static bool IsBasicFlower(PieceType type) =>
@@ -133,12 +166,15 @@ namespace PaiSho.Domain
             || type == PieceType.Rhododendron;
 
         /// <summary>
-        /// Live-index port entry (RULES.md / PieceRules.IsValidPortEntry).
-        /// Coordinate may be live mid=180 or Domain stride-20 — normalized via BoardCoords bridge.
+        /// Port entry (RULES.md / PieceRules.IsValidPortEntry).
         /// </summary>
-        public static bool IsValidPortEntry(Seat seat, PieceType type, int coordinate)
+        public static bool IsValidPortEntry(
+            Seat seat,
+            PieceType type,
+            int coordinate,
+            BoardEncoding encoding = BoardEncoding.Domain)
         {
-            int live = ToLiveIndex(coordinate);
+            int live = ToLiveIndex(coordinate, encoding);
             if (!GardenRules.IsPort(live))
                 return false;
 
@@ -153,9 +189,11 @@ namespace PaiSho.Domain
             };
         }
 
-        public static bool IsAwayFromPorts(int coordinate)
+        public static bool IsAwayFromPorts(
+            int coordinate,
+            BoardEncoding encoding = BoardEncoding.Domain)
         {
-            int live = ToLiveIndex(coordinate);
+            int live = ToLiveIndex(coordinate, encoding);
             if (GardenRules.IsPort(live))
                 return false;
 
@@ -168,12 +206,16 @@ namespace PaiSho.Domain
             return true;
         }
 
-        public static bool IsNeutralGarden(int coordinate) =>
-            GardenRules.Classify(ToLiveIndex(coordinate)) == GardenZone.Neutral;
+        public static bool IsNeutralGarden(
+            int coordinate,
+            BoardEncoding encoding = BoardEncoding.Domain) =>
+            GardenRules.Classify(ToLiveIndex(coordinate, encoding)) == GardenZone.Neutral;
 
-        public static bool IsColoredGarden(int coordinate)
+        public static bool IsColoredGarden(
+            int coordinate,
+            BoardEncoding encoding = BoardEncoding.Domain)
         {
-            GardenZone zone = GardenRules.Classify(ToLiveIndex(coordinate));
+            GardenZone zone = GardenRules.Classify(ToLiveIndex(coordinate, encoding));
             return zone == GardenZone.Light
                 || zone == GardenZone.Dark
                 || zone == GardenZone.Mixed;
@@ -203,7 +245,7 @@ namespace PaiSho.Domain
 
         private static PlacementResult EvaluatePlay(PlacementIntent intent, Func<int, bool> isOccupied)
         {
-            if (!IsPlayLegalCoordinate(intent.Coordinate))
+            if (!IsLegalCoordinate(intent.Coordinate, intent.Encoding))
                 return PlacementResult.Deny(PlacementDenyReason.InvalidCoordinate);
 
             if (isOccupied(intent.Coordinate))
@@ -214,7 +256,7 @@ namespace PaiSho.Domain
 
             if (IsBasicFlower(intent.Type))
             {
-                if (!IsValidPortEntry(intent.Seat, intent.Type, intent.Coordinate))
+                if (!IsValidPortEntry(intent.Seat, intent.Type, intent.Coordinate, intent.Encoding))
                     return PlacementResult.Deny(PlacementDenyReason.WrongPort);
                 return PlacementResult.Allow();
             }
@@ -230,15 +272,16 @@ namespace PaiSho.Domain
 
         private static PlacementResult EvaluateAccent(PlacementIntent intent)
         {
-            int live = ToLiveIndex(intent.Coordinate);
+            int live = ToLiveIndex(intent.Coordinate, intent.Encoding);
+            BoardEncoding enc = intent.Encoding;
 
             return intent.Type switch
             {
-                PieceType.Knotweed when !IsAwayFromPorts(intent.Coordinate) =>
+                PieceType.Knotweed when !IsAwayFromPorts(intent.Coordinate, enc) =>
                     PlacementResult.Deny(PlacementDenyReason.WrongAccentSite),
-                PieceType.Wheel when !IsNeutralGarden(intent.Coordinate) =>
+                PieceType.Wheel when !IsNeutralGarden(intent.Coordinate, enc) =>
                     PlacementResult.Deny(PlacementDenyReason.WrongAccentSite),
-                PieceType.Boat when GardenRules.IsPort(live) || !IsColoredGarden(intent.Coordinate) =>
+                PieceType.Boat when GardenRules.IsPort(live) || !IsColoredGarden(intent.Coordinate, enc) =>
                     PlacementResult.Deny(PlacementDenyReason.WrongAccentSite),
                 // Rock: any empty legal point (live CanPlace allows ports).
                 PieceType.Rock => PlacementResult.Allow(),
@@ -252,19 +295,19 @@ namespace PaiSho.Domain
             if (!intent.SpecialTilesUnlocked)
                 return PlacementResult.Deny(PlacementDenyReason.HoldNotReleased);
 
-            if (GardenRules.IsPort(ToLiveIndex(intent.Coordinate)))
+            if (GardenRules.IsPort(ToLiveIndex(intent.Coordinate, intent.Encoding)))
                 return PlacementResult.Deny(PlacementDenyReason.WrongPort);
 
             if (intent.Type == PieceType.Lotus)
             {
-                if (!IsOnOwnSide(intent.Coordinate, intent.Seat))
+                if (!IsOnOwnSide(intent.Coordinate, intent.Seat, intent.Encoding))
                     return PlacementResult.Deny(PlacementDenyReason.WrongSide);
                 return PlacementResult.Allow();
             }
 
             if (intent.Type == PieceType.Orchid)
             {
-                if (!IsOnOpponentSide(intent.Coordinate, intent.Seat))
+                if (!IsOnOpponentSide(intent.Coordinate, intent.Seat, intent.Encoding))
                     return PlacementResult.Deny(PlacementDenyReason.WrongSide);
                 return PlacementResult.Allow();
             }
@@ -274,10 +317,7 @@ namespace PaiSho.Domain
 
         private static PlacementResult EvaluateSpring(PlacementIntent intent, Func<int, bool> isOccupied)
         {
-            // Spring accepts live mid=180 garden cells (BoardUtils) or Domain stride-20 points.
-            bool livePoint = IsLiveBoardCoordinate(intent.Coordinate);
-            bool domainPoint = BoardCoords.IsValidPointCoordinate(intent.Coordinate);
-            if (!livePoint && !domainPoint)
+            if (!IsLegalCoordinate(intent.Coordinate, intent.Encoding))
                 return PlacementResult.Deny(PlacementDenyReason.InvalidCoordinate);
 
             if (isOccupied(intent.Coordinate))
@@ -287,22 +327,30 @@ namespace PaiSho.Domain
             if (!IsBasicFlower(intent.Type))
                 return PlacementResult.Deny(PlacementDenyReason.WrongOpeningFlower);
 
-            if (!IsOnOwnSide(intent.Coordinate, intent.Seat))
+            if (!IsOnOwnSide(intent.Coordinate, intent.Seat, intent.Encoding))
                 return PlacementResult.Deny(PlacementDenyReason.WrongSide);
 
+            // GardenRules membership is live mid=180 — always convert first.
+            // Mixed borders (in both light and dark sets) accept white and red flowers.
             bool white = IsWhiteFlower(intent.Type);
-            if (!GardenRules.AllowsFlowerColor(white, intent.Coordinate))
+            int liveGarden = ToLiveIndex(intent.Coordinate, intent.Encoding);
+            if (!GardenRules.AllowsFlowerColor(white, liveGarden))
                 return PlacementResult.Deny(PlacementDenyReason.WrongGarden);
 
             return PlacementResult.Allow();
         }
 
         /// <summary>
-        /// Map Domain stride-20 or live mid=180 ints to live port/garden indices.
+        /// Map a coordinate to live mid=180 port/garden indices using an explicit encoding.
+        /// Auto-detect is unsafe: Domain Mixed (−1,0)=188 collides with live WestGate.
+        /// Default <see cref="BoardEncoding.Domain"/> matches LanHost / BoardCoords.LegalPoints.
+        /// Unity BoardUtils callers must pass <see cref="BoardEncoding.Live"/>.
         /// </summary>
-        public static int ToLiveIndex(int coordinate)
+        public static int ToLiveIndex(
+            int coordinate,
+            BoardEncoding encoding = BoardEncoding.Domain)
         {
-            if (IsLiveBoardCoordinate(coordinate))
+            if (encoding == BoardEncoding.Live)
                 return coordinate;
 
             if (BoardCoords.IsValidPointCoordinate(coordinate))
@@ -311,30 +359,18 @@ namespace PaiSho.Domain
             return coordinate;
         }
 
-        private static bool IsPlayLegalCoordinate(int coordinate)
+        private static bool IsLegalCoordinate(int coordinate, BoardEncoding encoding)
         {
-            if (IsLiveBoardCoordinate(coordinate))
-                return true;
-            return BoardCoords.IsValidPointCoordinate(coordinate);
+            if (encoding == BoardEncoding.Domain)
+                return BoardCoords.IsValidPointCoordinate(coordinate);
+
+            return GardenRules.IsPort(coordinate) || IsLiveLegalDiamond(coordinate);
         }
 
-        /// <summary>
-        /// Live painted board (mid=180) uses stride 19 for side-of-board. Domain BoardCoords
-        /// points that are not on that diamond keep stride 20.
-        /// </summary>
-        private static int SideRow(int coordinate) =>
-            IsLiveBoardCoordinate(coordinate)
-                ? coordinate / LiveBoardStride
-                : coordinate / BoardCoords.CoordStride;
-
-        private static bool IsLiveBoardCoordinate(int coordinate)
-        {
-            if (GardenRules.IsPort(coordinate))
-                return true;
-            if (GardenRules.Classify(coordinate) != GardenZone.Neutral)
-                return true;
-            return IsLiveLegalDiamond(coordinate);
-        }
+        private static int GardenZ(int coordinate, BoardEncoding encoding) =>
+            encoding == BoardEncoding.Live
+                ? BoardCoords.FromLiveIndex(coordinate).Z
+                : BoardCoords.FromCoordinate(coordinate).Z;
 
         private static System.Collections.Generic.IEnumerable<int> LiveAdjacent(int live)
         {
@@ -361,8 +397,7 @@ namespace PaiSho.Domain
         }
 
         /// <summary>
-        /// Live board diamond (BoardUtils LegalPoints ranges) — spring garden tests can speak
-        /// mid=180 integers without a stride converter.
+        /// Live board diamond (BoardUtils LegalPoints ranges).
         /// </summary>
         private static bool IsLiveLegalDiamond(int coordinate)
         {

@@ -14,13 +14,24 @@ namespace PaiSho.Rules.Tests
             int coord,
             bool hasReserve,
             HashSet<int> occupied = null,
-            bool specialUnlocked = false)
+            bool specialUnlocked = false,
+            BoardEncoding encoding = BoardEncoding.Domain)
         {
             occupied ??= new HashSet<int>();
             return PlacementRules.Evaluate(
-                new PlacementIntent(phase, seat, type, coord, hasReserve, specialUnlocked),
+                new PlacementIntent(phase, seat, type, coord, hasReserve, specialUnlocked, encoding),
                 c => occupied.Contains(c));
         }
+
+        private static PlacementResult EvalLive(
+            MatchPhase phase,
+            Seat seat,
+            PieceType type,
+            int coord,
+            bool hasReserve,
+            HashSet<int> occupied = null,
+            bool specialUnlocked = false) =>
+            Eval(phase, seat, type, coord, hasReserve, occupied, specialUnlocked, BoardEncoding.Live);
 
         [Fact]
         public void OpeningFlowers_AreSeatSpecific()
@@ -32,14 +43,16 @@ namespace PaiSho.Rules.Tests
         [Fact]
         public void Spring_AllowsOpeningFlowerOnEmptyLegalPoint()
         {
+            // (0,-3) is Mixed mid-axis border — dual-legal for Jasmine (white).
             int coord = BoardCoords.ToCoordinate(0, -3);
+            Assert.Equal(GardenZone.Mixed, GardenRules.ClassifyDomain(coord));
             var result = Eval(MatchPhase.Spring, Seat.Host, PieceType.Jasmine, coord, hasReserve: false);
             Assert.True(result.IsAllowed);
             Assert.Equal(PlacementDenyReason.None, result.Reason);
         }
 
         [Fact]
-        public void Spring_AllowsHostLilyOnOwnSideNeutral()
+        public void Spring_AllowsHostLilyOnOwnSideMixedBorder()
         {
             int coord = BoardCoords.ToCoordinate(0, -3);
             var result = Eval(MatchPhase.Spring, Seat.Host, PieceType.Lily, coord, hasReserve: false);
@@ -52,7 +65,7 @@ namespace PaiSho.Rules.Tests
         {
             const int coord = 46;
             Assert.Equal(GardenZone.Light, GardenRules.Classify(coord));
-            var result = Eval(MatchPhase.Spring, Seat.Host, PieceType.Lily, coord, hasReserve: false);
+            var result = EvalLive(MatchPhase.Spring, Seat.Host, PieceType.Lily, coord, hasReserve: false);
             Assert.True(result.IsAllowed);
         }
 
@@ -61,8 +74,8 @@ namespace PaiSho.Rules.Tests
         {
             const int coord = 48;
             Assert.Equal(GardenZone.Dark, GardenRules.Classify(coord));
-            Assert.True(PlacementRules.IsOnOwnSide(coord, Seat.Host));
-            var result = Eval(MatchPhase.Spring, Seat.Host, PieceType.Lily, coord, hasReserve: true);
+            Assert.True(PlacementRules.IsOnOwnSide(coord, Seat.Host, BoardEncoding.Live));
+            var result = EvalLive(MatchPhase.Spring, Seat.Host, PieceType.Lily, coord, hasReserve: true);
             Assert.False(result.IsAllowed);
             Assert.Equal(PlacementDenyReason.WrongGarden, result.Reason);
         }
@@ -86,17 +99,43 @@ namespace PaiSho.Rules.Tests
         }
 
         [Fact]
-        public void Spring_AllowsHostRoseOnOwnSideWhenDrawn()
+        public void Spring_AllowsHostRoseOnOwnSideMixedBorder()
         {
+            // Mixed borders accept red flowers too (HJ-154).
             int coord = BoardCoords.ToCoordinate(0, -3);
+            Assert.Equal(GardenZone.Mixed, GardenRules.ClassifyDomain(coord));
             var result = Eval(MatchPhase.Spring, Seat.Host, PieceType.Rose, coord, hasReserve: true);
             Assert.True(result.IsAllowed);
+        }
+
+        [Theory]
+        [InlineData(3, 0)]   // Domain 192 previously misread as live Dark-only
+        [InlineData(7, 0)]   // Domain 196 previously misread as live Dark-only
+        [InlineData(-1, 0)]  // Domain 188 previously misread as live WestGate port
+        [InlineData(0, -7)]
+        [InlineData(0, 5)]
+        public void Spring_DomainMixedBorders_AcceptBothFlowerColors(int x, int z)
+        {
+            int domain = BoardCoords.ToCoordinate(x, z);
+            Assert.Equal(GardenZone.Mixed, GardenRules.ClassifyDomain(domain));
+            Assert.True(GardenRules.AllowsFlowerColorDomain(whiteFlower: true, domain));
+            Assert.True(GardenRules.AllowsFlowerColorDomain(whiteFlower: false, domain));
+
+            // Center-line Mixed (z=0) is neither side — spring own-side still fails.
+            if (z == 0)
+                return;
+
+            Seat seat = z < 0 ? Seat.Host : Seat.Opponent;
+            Assert.True(Eval(MatchPhase.Spring, seat, PieceType.Lily, domain, true).IsAllowed);
+            Assert.True(Eval(MatchPhase.Spring, seat, PieceType.Rose, domain, true).IsAllowed);
         }
 
         [Fact]
         public void Spring_IgnoresReserveRequirement()
         {
-            int coord = BoardCoords.ToCoordinate(1, 2);
+            // Opponent-side Neutral (not light-only) so Rose (red flower) is garden-legal.
+            int coord = BoardCoords.ToCoordinate(-9, 1);
+            Assert.Equal(GardenZone.Neutral, GardenRules.ClassifyDomain(coord));
             var result = Eval(MatchPhase.Spring, Seat.Opponent, PieceType.Rose, coord, hasReserve: false);
             Assert.True(result.IsAllowed);
         }
@@ -105,29 +144,29 @@ namespace PaiSho.Rules.Tests
         public void Play_BasicFlower_RequiresDesignatedPort()
         {
             // Lily may enter East or West — not Mid, not a garden cell.
-            Assert.False(Eval(
+            Assert.False(EvalLive(
                 MatchPhase.Play, Seat.Host, PieceType.Lily, GardenRules.MiddleGate, true).IsAllowed);
             Assert.Equal(
                 PlacementDenyReason.WrongPort,
-                Eval(MatchPhase.Play, Seat.Host, PieceType.Lily, GardenRules.MiddleGate, true).Reason);
+                EvalLive(MatchPhase.Play, Seat.Host, PieceType.Lily, GardenRules.MiddleGate, true).Reason);
 
-            Assert.True(Eval(
+            Assert.True(EvalLive(
                 MatchPhase.Play, Seat.Host, PieceType.Lily, GardenRules.EastGate, true).IsAllowed);
-            Assert.True(Eval(
+            Assert.True(EvalLive(
                 MatchPhase.Play, Seat.Host, PieceType.Lily, GardenRules.WestGate, true).IsAllowed);
         }
 
         [Fact]
         public void Play_Jasmine_HomePort_HostAndOpponent()
         {
-            Assert.True(Eval(
+            Assert.True(EvalLive(
                 MatchPhase.Play, Seat.Host, PieceType.Jasmine, GardenRules.SouthGate, true).IsAllowed);
-            Assert.False(Eval(
+            Assert.False(EvalLive(
                 MatchPhase.Play, Seat.Host, PieceType.Jasmine, GardenRules.NorthGate, true).IsAllowed);
 
-            Assert.True(Eval(
+            Assert.True(EvalLive(
                 MatchPhase.Play, Seat.Opponent, PieceType.Jasmine, GardenRules.NorthGate, true).IsAllowed);
-            Assert.False(Eval(
+            Assert.False(EvalLive(
                 MatchPhase.Play, Seat.Opponent, PieceType.Jasmine, GardenRules.SouthGate, true).IsAllowed);
         }
 
@@ -142,9 +181,9 @@ namespace PaiSho.Rules.Tests
             Assert.True(Eval(
                 MatchPhase.Play, Seat.Host, PieceType.Jade,
                 BoardCoords.CenterPortCoordinate, true).IsAllowed);
-            Assert.True(Eval(
+            Assert.True(EvalLive(
                 MatchPhase.Play, Seat.Host, PieceType.Jade, GardenRules.MiddleGate, true).IsAllowed);
-            Assert.False(Eval(
+            Assert.False(EvalLive(
                 MatchPhase.Play, Seat.Host, PieceType.Jade, GardenRules.EastGate, true).IsAllowed);
         }
 
@@ -152,46 +191,50 @@ namespace PaiSho.Rules.Tests
         public void Play_RequiresReserve_OnLegalPort()
         {
             int east = GardenRules.EastGate;
-            var denied = Eval(MatchPhase.Play, Seat.Host, PieceType.Lily, east, hasReserve: false);
+            var denied = EvalLive(MatchPhase.Play, Seat.Host, PieceType.Lily, east, hasReserve: false);
             Assert.False(denied.IsAllowed);
             Assert.Equal(PlacementDenyReason.PieceNotInReserve, denied.Reason);
 
-            var allowed = Eval(MatchPhase.Play, Seat.Host, PieceType.Lily, east, hasReserve: true);
+            var allowed = EvalLive(MatchPhase.Play, Seat.Host, PieceType.Lily, east, hasReserve: true);
             Assert.True(allowed.IsAllowed);
         }
 
         [Fact]
         public void Play_Boat_ColoredGarden_NotPort()
         {
-            Assert.False(Eval(
+            Assert.False(EvalLive(
                 MatchPhase.Play, Seat.Host, PieceType.Boat, GardenRules.MiddleGate, true).IsAllowed);
             Assert.Equal(
                 PlacementDenyReason.WrongAccentSite,
-                Eval(MatchPhase.Play, Seat.Host, PieceType.Boat, GardenRules.MiddleGate, true).Reason);
+                EvalLive(MatchPhase.Play, Seat.Host, PieceType.Boat, GardenRules.MiddleGate, true).Reason);
 
             // Live SW light-only.
-            Assert.True(Eval(MatchPhase.Play, Seat.Host, PieceType.Boat, 46, true).IsAllowed);
+            Assert.True(EvalLive(MatchPhase.Play, Seat.Host, PieceType.Boat, 46, true).IsAllowed);
+            // Domain Mixed border is colored (not port).
+            Assert.True(Eval(
+                MatchPhase.Play, Seat.Host, PieceType.Boat, BoardCoords.ToCoordinate(0, -3), true).IsAllowed);
         }
 
         [Fact]
         public void Play_Wheel_NeutralOnly()
         {
-            Assert.False(Eval(MatchPhase.Play, Seat.Host, PieceType.Wheel, 46, true).IsAllowed);
-            // Domain-only Neutral point (not in live light/dark sets).
-            int neutral = BoardCoords.ToCoordinate(0, -3);
-            Assert.True(PlacementRules.IsNeutralGarden(neutral));
+            Assert.False(EvalLive(MatchPhase.Play, Seat.Host, PieceType.Wheel, 46, true).IsAllowed);
+            // Domain Neutral Host-side point (not Mixed / Light / Dark).
+            int neutral = BoardCoords.ToCoordinate(-3, -9);
+            Assert.Equal(GardenZone.Neutral, GardenRules.ClassifyDomain(neutral));
+            Assert.True(PlacementRules.IsNeutralGarden(neutral, BoardEncoding.Domain));
             Assert.True(Eval(MatchPhase.Play, Seat.Host, PieceType.Wheel, neutral, true).IsAllowed);
         }
 
         [Fact]
         public void Play_Knotweed_AwayFromPorts()
         {
-            // Ortho neighbor of Mid Port is too close.
+            // Ortho neighbor of Mid Port is too close (live encoding).
             int nextToMid = GardenRules.MiddleGate + 1;
-            Assert.False(Eval(MatchPhase.Play, Seat.Host, PieceType.Knotweed, nextToMid, true).IsAllowed);
+            Assert.False(EvalLive(MatchPhase.Play, Seat.Host, PieceType.Knotweed, nextToMid, true).IsAllowed);
 
             int far = BoardCoords.ToCoordinate(0, -5);
-            Assert.True(PlacementRules.IsAwayFromPorts(far));
+            Assert.True(PlacementRules.IsAwayFromPorts(far, BoardEncoding.Domain));
             Assert.True(Eval(MatchPhase.Play, Seat.Host, PieceType.Knotweed, far, true).IsAllowed);
         }
 
@@ -213,7 +256,7 @@ namespace PaiSho.Rules.Tests
 
             Assert.Equal(
                 PlacementDenyReason.WrongPort,
-                Eval(MatchPhase.Play, Seat.Host, PieceType.Lotus, GardenRules.SouthGate, true,
+                EvalLive(MatchPhase.Play, Seat.Host, PieceType.Lotus, GardenRules.SouthGate, true,
                     specialUnlocked: true).Reason);
         }
 
@@ -240,7 +283,7 @@ namespace PaiSho.Rules.Tests
             int east = GardenRules.EastGate;
             var occupied = new HashSet<int> { east };
 
-            var onPiece = Eval(MatchPhase.Play, Seat.Host, PieceType.Lily, east, true, occupied);
+            var onPiece = EvalLive(MatchPhase.Play, Seat.Host, PieceType.Lily, east, true, occupied);
             Assert.Equal(PlacementDenyReason.Occupied, onPiece.Reason);
 
             // Outside garden Manhattan shape and outside the live 19×19 diamond.
@@ -264,18 +307,31 @@ namespace PaiSho.Rules.Tests
         [InlineData(0, 0, Seat.Host, false)]
         [InlineData(0, 5, Seat.Opponent, false)]
         [InlineData(0, -5, Seat.Opponent, true)]
-        public void OpponentSide_UsesEncodedRows(int x, int z, Seat seat, bool expected)
+        public void OpponentSide_UsesGardenZ(int x, int z, Seat seat, bool expected)
         {
             int coord = BoardCoords.ToCoordinate(x, z);
-            Assert.Equal(expected, PlacementRules.IsOnOpponentSide(coord, seat));
+            Assert.Equal(expected, PlacementRules.IsOnOpponentSide(coord, seat, BoardEncoding.Domain));
         }
 
         [Fact]
         public void OwnSide_RejectsCenterLine()
         {
             int coord = BoardCoords.ToCoordinate(0, 0);
-            Assert.False(PlacementRules.IsOnOwnSide(coord, Seat.Host));
-            Assert.False(PlacementRules.IsOnOwnSide(coord, Seat.Opponent));
+            Assert.False(PlacementRules.IsOnOwnSide(coord, Seat.Host, BoardEncoding.Domain));
+            Assert.False(PlacementRules.IsOnOwnSide(coord, Seat.Opponent, BoardEncoding.Domain));
+        }
+
+        [Fact]
+        public void DomainMixedMinusOneZero_IsNotWestGate()
+        {
+            // Regression: Domain (−1,0)=188 collides numerically with live WestGate.
+            int domain = BoardCoords.ToCoordinate(-1, 0);
+            Assert.Equal(188, domain);
+            Assert.Equal(GardenRules.WestGate, domain);
+            Assert.Equal(GardenZone.Mixed, GardenRules.ClassifyDomain(domain));
+            Assert.Equal(GardenZone.Port, GardenRules.Classify(domain)); // live int = WestGate
+            Assert.Equal(179, PlacementRules.ToLiveIndex(domain, BoardEncoding.Domain));
+            Assert.Equal(188, PlacementRules.ToLiveIndex(domain, BoardEncoding.Live));
         }
 
         [Fact]

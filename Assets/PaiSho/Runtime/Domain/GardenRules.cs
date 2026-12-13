@@ -94,8 +94,21 @@ namespace PaiSho.Domain
         public static bool IsMixed(int coordinate) => Classify(coordinate) == GardenZone.Mixed;
 
         /// <summary>
+        /// Classify by garden (x, z). Preferred Domain SoT entry — no live/Domain int ambiguity.
+        /// </summary>
+        public static GardenZone ClassifyAt(int x, int z) =>
+            Classify(BoardCoords.ToLiveIndex(x, z));
+
+        /// <summary>
+        /// Domain stride-20 coordinate → garden zone via <see cref="BoardCoords.DomainToLiveIndex"/>.
+        /// </summary>
+        public static GardenZone ClassifyDomain(int domainCoordinate) =>
+            Classify(BoardCoords.DomainToLiveIndex(domainCoordinate));
+
+        /// <summary>
         /// Basic Pai Sho: white flowers forbidden on red-only; red flowers forbidden on white-only.
         /// Mixed and Neutral allow both. Ports allow neither for garden plant checks.
+        /// <paramref name="coordinate"/> is a live mid=180 index (BoardUtils / GardenRules sets).
         /// </summary>
         public static bool AllowsFlowerColor(bool whiteFlower, int coordinate)
         {
@@ -107,6 +120,14 @@ namespace PaiSho.Domain
                 return zone != GardenZone.Dark;
             return zone != GardenZone.Light;
         }
+
+        /// <summary>Flower-color eligibility at garden (x, z). Mixed borders accept both colors.</summary>
+        public static bool AllowsFlowerColorAt(bool whiteFlower, int x, int z) =>
+            AllowsFlowerColor(whiteFlower, BoardCoords.ToLiveIndex(x, z));
+
+        /// <summary>Flower-color eligibility for a Domain stride-20 point.</summary>
+        public static bool AllowsFlowerColorDomain(bool whiteFlower, int domainCoordinate) =>
+            AllowsFlowerColor(whiteFlower, BoardCoords.DomainToLiveIndex(domainCoordinate));
 
         public static void GetDefaultGardens(out int[] light, out int[] dark)
         {
