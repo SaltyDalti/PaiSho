@@ -119,6 +119,24 @@ namespace PaiSho.Rules.Tests
             Assert.DoesNotContain(BoardCoords.ToCoordinate(1, 1), moves);
         }
 
+        /// <summary>
+        /// HJ-152: empty-board Jade geometry from mixed live 275 reaches dark 274/273/272 and
+        /// neutral 271. Garden bans are Unity-side; Domain only locks the ortho path.
+        /// </summary>
+        [Fact]
+        public void Jade_FromLive275_OrthoWestIncludesDarkCorridorAndNeutral()
+        {
+            const int liveStart = 275;
+            List<int> liveMoves = MovementRules.GetLegalMovesFromLiveIndex(
+                PieceType.Jade, liveStart, seasonalBonus: 0, _ => false);
+
+            Assert.Contains(274, liveMoves);
+            Assert.Contains(273, liveMoves);
+            Assert.Contains(272, liveMoves);
+            Assert.Contains(271, liveMoves);
+            Assert.DoesNotContain(275 - 19 - 1, liveMoves); // diagonal SW neighbor
+        }
+
         [Fact]
         public void Wheel_UnlimitedAndCanJump()
         {

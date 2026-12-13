@@ -205,8 +205,16 @@ namespace PaiSho.Game
             if (target != null)
                 return $"{piece.Type} can't capture {target.Type} there.";
 
-            if (LegalMoveCalculator.IsReachableIgnoringDisharmony(piece, coordinate))
+            // Probe geometry without garden/disharmony bans — otherwise garden rejects
+            // collapse to the generic "can't reach" toast (HJ-152).
+            if (LegalMoveCalculator.IsReachableIgnoringLandingBans(piece, coordinate))
             {
+                if (PieceRules.IsWhiteFlower(piece.Type) && BoardUtils.IsRedOnlyGarden(coordinate))
+                    return $"{piece.Type} can't end its move in a Red Garden.";
+
+                if (PieceRules.IsRedFlower(piece.Type) && BoardUtils.IsWhiteOnlyGarden(coordinate))
+                    return $"{piece.Type} can't end its move in a White Garden.";
+
                 if (LegalMoveCalculator.IsDestinationInDisharmony(piece, coordinate))
                 {
                     Piece blocker = LegalMoveCalculator.GetDisharmonyBlocker(piece, coordinate);
@@ -214,12 +222,6 @@ namespace PaiSho.Game
                         ? $"Disharmony: can't land in line with your {blocker.Type}."
                         : "Disharmony: a friendly tile blocks that landing.";
                 }
-
-                if (PieceRules.IsWhiteFlower(piece.Type) && BoardUtils.IsRedOnlyGarden(coordinate))
-                    return $"{piece.Type} can't end its move in a Red Garden.";
-
-                if (PieceRules.IsRedFlower(piece.Type) && BoardUtils.IsWhiteOnlyGarden(coordinate))
-                    return $"{piece.Type} can't end its move in a White Garden.";
             }
 
             return $"{piece.Type} can't reach that space.";

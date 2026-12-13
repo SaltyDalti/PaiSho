@@ -135,7 +135,10 @@ namespace PaiSho.Game
 
             if (!PlacementValidator.Instance.TryGetLegalMove(piece, coordinate, out LegalMove legalMove))
             {
-                GameplayFeedback.ShowError(PlacementValidator.Instance.ExplainMoveFailure(piece, coordinate));
+                string reason = PlacementValidator.Instance.ExplainMoveFailure(piece, coordinate);
+                DebugLogger.Log(
+                    $"Move rejected: {piece.Type} {piece.BoardCoordinate}→{coordinate}: {reason}");
+                GameplayFeedback.ShowError(reason);
                 return false;
             }
 
