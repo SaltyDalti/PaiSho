@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using PaiSho.Board;
+using PaiSho.Domain;
 using PaiSho.Game;
 
 namespace PaiSho
@@ -21,6 +22,11 @@ namespace PaiSho
         [Header("Pan")]
         [SerializeField] private float panSpeed = 7f;
         [SerializeField] private float panDragSensitivity = 0.014f;
+
+        [Header("Drag follow")]
+        [SerializeField] private float dragFollowEdgeInset = DragCameraFollowMath.DefaultEdgeInsetFraction;
+        // World units/sec at full edge push, scaled by current zoom distance.
+        [SerializeField] private float dragFollowSpeed = 0.55f;
 
         [Header("Zoom")]
         [SerializeField] private float zoomSpeed = 9f;
@@ -239,8 +245,92 @@ namespace PaiSho
             BeginReturnToRest(returnDuration);
         }
 
+        /// <summary>
+        /// While a tile drag sits near a screen edge, gently pan so the far board stays reachable
+        /// in one trackpad/finger drag. No-ops when the player is intentionally orbiting/panning/zooming.
+        /// </summary>
+        public void FollowDragPointer(Vector2 screenPosition)
+        {
+            if (!configured || IsLiveIntentionalCameraInput())
+                return;
+
+            DragCameraFollowMath.ComputeEdgePush(
+                screenPosition.x,
+                screenPosition.y,
+                Screen.width,
+                Screen.height,
+                dragFollowEdgeInset,
+                out float pushX,
+                out float pushY);
+
+            if (Mathf.Abs(pushX) < 0.001f && Mathf.Abs(pushY) < 0.001f)
+                return;
+
+            if (cinematicRoutine != null)
+            {
+                StopCoroutine(cinematicRoutine);
+                cinematicRoutine = null;
+            }
+
+            Vector3 right = transform.right;
+            right.y = 0f;
+            if (right.sqrMagnitude < 0.0001f)
+                right = Vector3.right;
+            else
+                right.Normalize();
+
+            Vector3 forward = Vector3.Cross(Vector3.up, right);
+            float speed = dragFollowSpeed * Mathf.Max(1f, targetDistance) * Time.unscaledDeltaTime;
+            targetFocusPoint += (right * pushX + forward * pushY) * speed;
+            SaveRestSnapshot();
+        }
+
         private bool ShouldUseCinematicFocus(bool force = false) =>
             configured && (force || (enableCinematicFocus && !GameSession.ReduceMotion));
+
+        /// <summary>
+        /// Live intentional camera controls (orbit / middle-pan / alt-orbit / scroll / two-finger).
+        /// Used so drag-follow never fights the player's camera.
+        /// </summary>
+        private bool IsLiveIntentionalCameraInput()
+        {
+            if (touchGestureThisFrame || twoFingerTouchActive)
+                return true;
+
+            Mouse mouse = Mouse.current;
+            Keyboard keyboard = Keyboard.current;
+            if (mouse != null)
+            {
+                if (mouse.rightButton.isPressed || mouse.middleButton.isPressed)
+                    return true;
+
+                if (keyboard != null &&
+                    (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed) &&
+                    mouse.leftButton.isPressed)
+                {
+                    return true;
+                }
+
+                if (Mathf.Abs(mouse.scroll.ReadValue().y) > 0.01f)
+                    return true;
+            }
+
+            Touchscreen touchscreen = Touchscreen.current;
+            if (touchscreen != null)
+            {
+                int pressed = 0;
+                foreach (var touch in touchscreen.touches)
+                {
+                    if (!touch.press.isPressed)
+                        continue;
+                    pressed++;
+                    if (pressed >= 2)
+                        return true;
+                }
+            }
+
+            return false;
+        }
 
         private void LateUpdate()
         {
