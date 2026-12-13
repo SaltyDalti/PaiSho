@@ -29,5 +29,9 @@ namespace PaiSho.Domain
         public static bool CanFormHarmony(PieceType type) => type != PieceType.Orchid;
 
         public static bool BlocksHarmony(PieceType type) => type == PieceType.Knotweed;
+
+        /// <summary>Rock and Knotweed never move (drained flowers use <see cref="MoveDenyReason.Drained"/>).</summary>
+        public static bool IsImmovableType(PieceType type) =>
+            type == PieceType.Rock || type == PieceType.Knotweed;
     }
 }

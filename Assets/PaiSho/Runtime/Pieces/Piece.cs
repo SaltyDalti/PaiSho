@@ -191,7 +191,7 @@ namespace PaiSho.Pieces
         public bool CanFormHarmony() => Type != PieceType.Orchid;
         public bool CanFormDisharmony() => Type != PieceType.Orchid;
         public bool IsImmovable() =>
-            Type == PieceType.Rock || Type == PieceType.Knotweed || IsDrained;
+            PieceTraits.IsImmovableType(Type) || IsDrained;
         public bool CanCarryOthers() => Type == PieceType.Boat;
         public bool CausesRotation() => Type == PieceType.Wheel;
         public bool BlocksHarmony() => Type == PieceType.Knotweed;

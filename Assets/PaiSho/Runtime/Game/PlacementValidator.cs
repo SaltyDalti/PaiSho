@@ -155,19 +155,39 @@ namespace PaiSho.Game
             return ExplainPlayPlacementFailure(player, type, coordinate);
         }
 
+        /// <summary>
+        /// Why this tile cannot start a move (selection / CanMoveTile failures).
+        /// Drain messaging must not reuse already-moved copy.
+        /// </summary>
+        public string ExplainCannotMove(Piece piece)
+        {
+            if (piece == null)
+                return "No tile selected.";
+
+            if (MovementManager.Instance == null)
+            {
+                if (piece.IsDrained)
+                    return FormatMoveDenyReason(MoveDenyReason.Drained, piece.Type);
+                if (PieceTraits.IsImmovableType(piece.Type))
+                    return FormatMoveDenyReason(MoveDenyReason.ImmovableType, piece.Type);
+                return null;
+            }
+
+            MoveDenyReason reason = MovementManager.Instance.GetMoveDenyReason(piece, includePlacedThisTurn: true);
+            if (reason == MoveDenyReason.None)
+                return null;
+
+            return FormatMoveDenyReason(reason, piece.Type);
+        }
+
         public string ExplainMoveFailure(Piece piece, int coordinate)
         {
             if (piece == null)
                 return "No tile selected.";
 
-            if (piece.IsImmovable())
-                return $"{piece.Type} can't be moved.";
-
-            if (MovementManager.Instance != null && MovementManager.Instance.PlacedThisTurn(piece.Owner))
-                return "You placed a tile this turn — you can't also move.";
-
-            if (MovementManager.Instance != null && !MovementManager.Instance.CanMoveTile(piece))
-                return "You've already moved your tile this turn (spend momentum for another move).";
+            string eligibility = ExplainCannotMove(piece);
+            if (!string.IsNullOrEmpty(eligibility))
+                return eligibility;
 
             if (!BoardUtils.IsValidPointCoordinate(coordinate))
                 return "That point isn't on the board.";
@@ -204,6 +224,26 @@ namespace PaiSho.Game
 
             return $"{piece.Type} can't reach that space.";
         }
+
+        public static string FormatMoveDenyReason(MoveDenyReason reason, PieceType type) =>
+            reason switch
+            {
+                MoveDenyReason.Drained =>
+                    "This tile is drained and cannot move until the Knotweed is destroyed.",
+                MoveDenyReason.ImmovableType =>
+                    $"{type} can't be moved.",
+                MoveDenyReason.PlacedThisTurn =>
+                    "You placed a tile this turn — you can't also move.",
+                MoveDenyReason.AlreadyMovedThisPiece =>
+                    "You've already moved this tile this turn — spend momentum to move again.",
+                MoveDenyReason.MoveQuotaExhausted =>
+                    "You've already moved this turn — spend momentum to move again.",
+                MoveDenyReason.WrongOwner =>
+                    "That's not your tile.",
+                MoveDenyReason.MissingPiece =>
+                    "No tile selected.",
+                _ => null
+            };
 
         private string ExplainSpringPlacementFailure(Player player, PieceType type, int coordinate)
         {

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using PaiSho.Board;
+using PaiSho.Domain;
 using PaiSho.Pieces;
 
 namespace PaiSho.Game
@@ -9,7 +10,7 @@ namespace PaiSho.Game
     {
         public static MovementManager Instance;
 
-        private const int MaxMovesPerTurn = 1;
+        private const int MaxMovesPerTurn = MoveEligibility.DefaultMaxMovesPerTurn;
         private readonly HashSet<Piece> movedThisTurn = new();
         private readonly Dictionary<Player, int> movedCountByPlayer = new();
         private readonly Dictionary<Player, bool> placedThisTurn = new();
@@ -52,26 +53,36 @@ namespace PaiSho.Game
             return total;
         }
 
-        public bool CanMoveTile(Piece piece)
+        public bool CanMoveTile(Piece piece) =>
+            GetMoveDenyReason(piece, includePlacedThisTurn: false) == MoveDenyReason.None;
+
+        /// <summary>
+        /// Structured rejection for toast / dock copy. Drain is never reported as already-moved.
+        /// </summary>
+        /// <param name="includePlacedThisTurn">
+        /// When true, also returns <see cref="MoveDenyReason.PlacedThisTurn"/> (selection / explain paths).
+        /// CanMoveTile keeps the historical gate that ignores place-exclusion.
+        /// </param>
+        public MoveDenyReason GetMoveDenyReason(Piece piece, bool includePlacedThisTurn = true)
         {
-            Player currentPlayer = GameManager.Instance.GetCurrentPlayer();
+            if (piece == null)
+                return MoveDenyReason.MissingPiece;
 
-            if (piece == null || piece.IsImmovable())
-                return false;
+            Player currentPlayer = GameManager.Instance != null
+                ? GameManager.Instance.GetCurrentPlayer()
+                : piece.Owner;
+            bool pendingBonus = GameManager.Instance != null && GameManager.Instance.PendingBonusMove;
+            bool placed = includePlacedThisTurn && PlacedThisTurn(piece.Owner);
 
-            if (movedThisTurn.Contains(piece))
-                return false;
-
-            if (piece.Owner != currentPlayer)
-                return false;
-
-            if (movedThisTurn.Count >= MaxMovesPerTurn)
-            {
-                // Second move only when Extra Move was already purchased (Momentum spent up front).
-                return GameManager.Instance != null && GameManager.Instance.PendingBonusMove;
-            }
-
-            return true;
+            return MoveEligibility.Evaluate(
+                piece.Type,
+                piece.IsDrained,
+                isOwner: piece.Owner == currentPlayer,
+                pieceAlreadyMovedThisTurn: movedThisTurn.Contains(piece),
+                movedTileCountThisTurn: movedThisTurn.Count,
+                pendingBonusMove: pendingBonus,
+                placedThisTurn: placed,
+                maxMovesPerTurn: MaxMovesPerTurn);
         }
 
         public void RegisterMovement(Piece piece)
