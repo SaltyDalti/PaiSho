@@ -70,11 +70,10 @@ namespace PaiSho.Game
                 slotIndex = marker.SlotIndex;
             }
 
-            // Faithful C# seating under authored stand hierarchy: SampleTile world pose + lossy
-            // scale, parented under tilesRoot. WebGL keeps empty pose anchors (bake/boot strip)
-            // so Safari never skins SampleTile meshes. cellSpacing unused — Desktop SampleTile
-            // scale is the rack size under stand 0.5 (HJ-39/HJ-41).
-            _ = cellSpacing;
+            // SampleTile supplies world pose (and a close scale under stand 0.5). Then lock
+            // diameter to GetTileDiameter(cellSpacing) so tray matches board FitPrefab seats
+            // (HJ-149). WebGL keeps empty pose anchors (bake/boot strip) so Safari never skins
+            // SampleTile meshes (HJ-39/HJ-41).
             Transform sample = EnsureSamplePoseAnchor(slotMarker, owner, slotIndex);
             BoardSideLayoutUtility.ApplySampleTilePose(visual.transform, sample, tilesRoot);
 
@@ -86,6 +85,9 @@ namespace PaiSho.Game
                 visual.transform.rotation = sample.rotation *
                     Quaternion.Euler(HandTrayAlignmentDefaults.GetSlotEuler(slotIndex, owner));
             }
+
+            // Diameter SoT shared with BoardManager.PlacePiece / ApplyBoardSeatedVisual.
+            WoodTheme.FitPrefabScaleOnly(visual, cellSpacing);
 
 #if !UNITY_WEBGL || UNITY_EDITOR
             sample.gameObject.SetActive(true);

@@ -1091,9 +1091,12 @@ namespace PaiSho
             };
         }
 
-        // Footprint under cell spacing — slightly under 0.78 so orthogonal neighbors keep a
-        // visible gap when foreshortened at phone pitch (~18° elevation risk).
-        public const float TileDiameterCellFraction = 0.74f;
+        // Footprint under cell spacing. Gate-calibrated CellSpacing is ~0.480 with authored
+        // board scale 0.5; SampleTile localScale 0.467 under stand 0.5 yields ~0.467 world
+        // diameter (mesh ~2u). Fraction 0.97 → ~0.466 so board seats match tray/world size.
+        // HJ-94 used 0.74 (~0.356) which made PlaceRoutine FitPrefab shrink discs to ~76% of
+        // tray diameter — Editor smoke: placed discs looked undersized vs hand.
+        public const float TileDiameterCellFraction = 0.97f;
         public static float GetTileDiameter(float cellSpacing) => cellSpacing * TileDiameterCellFraction;
 
         public struct PiecePrefabMetrics
