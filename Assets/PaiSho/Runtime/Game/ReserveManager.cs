@@ -6,7 +6,9 @@ using PaiSho.Pieces;
 namespace PaiSho.Game
 {
     /// <summary>
-    /// 54-tile reserve per player, 7-tile hand after spring, on-hold pile during spring draws.
+    /// Identical 54-tile full reserve per seat (same bag for Host and Opponent),
+    /// 7-tile hand after spring, on-hold pile during spring draws.
+    /// Disc body tint is seat jersey in WoodTheme — not flower family.
     /// </summary>
     public class ReserveManager : MonoBehaviour
     {

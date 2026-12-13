@@ -282,11 +282,22 @@ namespace PaiSho.Rules.Tests
         public void StartingReserves_MatchCanonicalCounts()
         {
             Dictionary<PieceType, int> reserves = StartingReserves.Create();
-            Assert.Equal(6, reserves[PieceType.Jasmine]);
-            Assert.Equal(6, reserves[PieceType.Rose]);
-            Assert.Equal(3, reserves[PieceType.Boat]);
-            Assert.Equal(3, reserves[PieceType.Lotus]);
+
+            Assert.Equal(6, StartingReserves.Flowers.Length);
+            Assert.Equal(6, StartingReserves.Accents.Length);
             Assert.Equal(12, reserves.Count);
+            Assert.Equal(54, StartingReserves.TilesPerSeat);
+
+            foreach (PieceType flower in StartingReserves.Flowers)
+                Assert.Equal(6, reserves[flower]);
+
+            foreach (PieceType accent in StartingReserves.Accents)
+                Assert.Equal(3, reserves[accent]);
+
+            int total = 0;
+            foreach (var pair in reserves)
+                total += pair.Value;
+            Assert.Equal(StartingReserves.TilesPerSeat, total);
         }
 
         [Fact]
