@@ -3,11 +3,16 @@ using PaiSho.Pieces;
 
 namespace PaiSho.Domain
 {
-    /// <summary>Canonical starting reserve counts per piece type.</summary>
+    /// <summary>
+    /// Canonical starting reserve counts per piece type.
+    /// Each seat gets an identical full copy (54 tiles) — Host and Opponent share the same bag.
+    /// </summary>
     public static class StartingReserves
     {
         public const int FlowerCount = 6;
         public const int AccentCount = 3;
+        /// <summary>6 flowers × 6 + 6 accents/specials × 3.</summary>
+        public const int TilesPerSeat = (6 * FlowerCount) + (6 * AccentCount);
 
         public static readonly PieceType[] Flowers =
         {

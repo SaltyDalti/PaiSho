@@ -37,7 +37,9 @@ namespace PaiSho
         public static readonly Color TileWoodBase = Hex("#E8E2D8");
         public static readonly Color HostCeramic = Hex(GardenDiscColors.HexForSeat(Seat.Host));
         public static readonly Color OpponentTerracotta = Hex(GardenDiscColors.HexForSeat(Seat.Opponent));
+        /// <summary>Legacy alias — Host seat ceramic (not “white flower class” disc paint).</summary>
         public static readonly Color WhiteGardenCeramic = HostCeramic;
+        /// <summary>Legacy alias — Opponent seat terracotta (not “red flower class” disc paint).</summary>
         public static readonly Color RedGardenTerracotta = OpponentTerracotta;
         public static readonly Color AccentNeutralGlaze = Hex(GardenDiscColors.AccentNeutralHex);
         public static readonly Color SpecialSereneGlaze = Hex(GardenDiscColors.SpecialSereneHex);

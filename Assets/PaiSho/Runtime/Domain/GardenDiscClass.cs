@@ -36,14 +36,16 @@ namespace PaiSho.Domain
 
     /// <summary>
     /// Seat jersey disc hexes + flower-family assist taxonomy.
-    /// Runtime disc bodies use <see cref="HexForSeat"/> so tint holds after WebGL/ASTC
-    /// without Meshy-authored albedos.
+    /// Disc body SoT is <see cref="HexForSeat"/> only (Host white / Opponent terracotta).
+    /// <see cref="HexFor(PieceType)"/> / <see cref="ClassFor"/> are flower-family taxonomy
+    /// for Colorblind Assist — never disc body paint (PR #96 restored seat jerseys after
+    /// #47/#62 wrongly tinted discs by garden class).
     /// </summary>
     public static class GardenDiscColors
     {
-        /// <summary>Host seat jersey — white ceramic.</summary>
+        /// <summary>Host seat jersey — white ceramic. Also a White-family taxonomy anchor.</summary>
         public const string WhiteHex = "#F4F0EA";
-        /// <summary>Opponent seat jersey — terracotta.</summary>
+        /// <summary>Opponent seat jersey — terracotta. Also a Red-family taxonomy anchor.</summary>
         public const string RedHex = "#9E4A38";
         /// <summary>Neutral tea-house glaze — flower-family taxonomy for accents.</summary>
         public const string AccentNeutralHex = "#D2C8BC";
@@ -52,7 +54,7 @@ namespace PaiSho.Domain
         /// <summary>Orchid — aggressor deep glaze (assist taxonomy; not seat jersey).</summary>
         public const string SpecialAggressorHex = "#4A3A42";
 
-        /// <summary>Host white ceramic / Opponent terracotta disc body SoT.</summary>
+        /// <summary>Disc body SoT — Host white ceramic / Opponent terracotta seat jersey.</summary>
         public static string HexForSeat(Seat seat) =>
             seat == Seat.Host ? WhiteHex : RedHex;
 
@@ -76,8 +78,15 @@ namespace PaiSho.Domain
             return GardenDiscClass.AccentNeutral;
         }
 
+        /// <summary>
+        /// Flower-family taxonomy glaze anchor (assist / docs). Do not use for disc bodies —
+        /// those follow <see cref="HexForSeat"/>.
+        /// </summary>
         public static string HexFor(PieceType type) => HexFor(ClassFor(type));
 
+        /// <summary>
+        /// Flower-family taxonomy glaze anchor. Disc bodies use <see cref="HexForSeat"/>.
+        /// </summary>
         public static string HexFor(GardenDiscClass gardenClass)
         {
             return gardenClass switch

@@ -89,7 +89,7 @@ Run **both** modes. Same loop each time:
 | Step | Expect |
 |------|--------|
 | Title | Harmonic Journey overlay; **New Game Hotseat** or **New Game vs Computer** starts a match |
-| Deal / spring | Opening deal seats tiles; spring opening completes into Play |
+| Deal / spring | Opening deal seats tiles; spring opening completes into Play. Both seats share an identical full reserve (6 of each basic flower; 3 of each accent/special). Host discs white ceramic; Opponent terracotta (seat jersey — not flower family) |
 | Place | Drag from tray → legal board point; illegal place rejected with feedback |
 | Move | Select / drag a tile to a legal empty slide; illegal move rejected |
 | Capture | Landing clash removes the captured tile to pot when rules allow |
