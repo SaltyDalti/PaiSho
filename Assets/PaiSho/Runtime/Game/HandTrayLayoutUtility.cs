@@ -70,10 +70,10 @@ namespace PaiSho.Game
                 slotIndex = marker.SlotIndex;
             }
 
-            // SampleTile supplies world pose (and a close scale under stand 0.5). Then lock
-            // diameter to GetTileDiameter(cellSpacing) so tray matches board FitPrefab seats
-            // (HJ-149). WebGL keeps empty pose anchors (bake/boot strip) so Safari never skins
-            // SampleTile meshes (HJ-39/HJ-41).
+            // SampleTile supplies world pose. Then lock diameter to GetTileDiameter (authored
+            // tray world diameter, cell-clamped) so tray matches board FitPrefab seats
+            // (HJ-149/HJ-153). WebGL keeps empty pose anchors (bake/boot strip) so Safari never
+            // skins SampleTile meshes (HJ-39/HJ-41).
             Transform sample = EnsureSamplePoseAnchor(slotMarker, owner, slotIndex);
             BoardSideLayoutUtility.ApplySampleTilePose(visual.transform, sample, tilesRoot);
 
