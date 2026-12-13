@@ -27,8 +27,10 @@ namespace PaiSho.UI
         public static readonly Color Surface = new Color(0.99f, 0.97f, 0.94f, 0.90f);
         public static readonly Color SurfaceRaised = new Color(1f, 0.99f, 0.97f, 0.96f);
         public static readonly Color SurfaceMuted = new Color(0.98f, 0.96f, 0.92f, 0.86f);
-        // Near-opaque warm sumi so hotseat racks cannot read through Pass-the-device.
+        // Near-opaque warm sumi for title / end cards.
         public static readonly Color Scrim = new Color(0.10f, 0.07f, 0.05f, 0.92f);
+        // Soft hotseat handoff curtain — board stays readable; racks still hide via IsPassScrimShowing.
+        public static readonly Color SoftCurtain = new Color(0.10f, 0.07f, 0.05f, 0.48f);
         public static readonly Color Accent = Hex("#E85D4C");
         public static readonly Color AccentStrong = Hex("#C23B22");
         public static readonly Color Warning = Hex("#E0A04A");

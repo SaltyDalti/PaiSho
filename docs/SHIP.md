@@ -93,7 +93,7 @@ Run **both** modes. Same loop each time:
 | Place | Drag from tray → legal board point; illegal place rejected with feedback |
 | Move | Select / drag a tile to a legal empty slide; illegal move rejected |
 | Capture | Landing clash removes the captured tile to pot when rules allow |
-| Pass | Hotseat: pass scrim + **I'm ready** advances seat. vs Computer: Host ends turn → AI replies |
+| Pass | Hotseat: soft curtain (“{seat}'s turn”) — tap/click anywhere dismisses and advances seat. vs Computer: Host ends turn → AI replies |
 | Harmony | Harmonies form / clear as tiles settle (wheel / LOS as live play does) |
 | Ring or forfeit | Close via harmony ring **or** Menu → Forfeit (double-tap) → results (Host/Opponent, not Incomplete) |
 | Play again | Results → Play again (or Title) returns to a clean next match |

@@ -32,7 +32,7 @@ namespace PaiSho.Game
             (instance != null && instance.IsModalSheetOpen()) ||
             (GameStateManager.Instance != null && GameStateManager.Instance.IsEndPhase());
 
-        /// <summary>True while the hotseat pass-device scrim blocks board/tray input.</summary>
+        /// <summary>True while the hotseat soft turn curtain blocks board/tray input.</summary>
         public static bool IsPassScrimShowing { get; private set; }
 
         private TextMeshProUGUI metaLine;
@@ -924,28 +924,26 @@ namespace PaiSho.Game
 
         private void BuildPassScrim(RectTransform safe)
         {
+            // Soft curtain: board stays visible; tap/click anywhere dismisses (no I'm-ready button).
             passScrimSheet = HudBuilder.Stretch(safe, "PassScrim");
-            HudBuilder.AddSlicedImage(passScrimSheet, null, HudDesignSystem.Scrim, raycast: true);
+            HudBuilder.AddSlicedImage(passScrimSheet, null, HudDesignSystem.SoftCurtain, raycast: true);
+            var dismiss = passScrimSheet.gameObject.AddComponent<Button>();
+            dismiss.transition = Selectable.Transition.None;
+            dismiss.onClick.AddListener(HidePassScrim);
 
             var card = HudBuilder.CreateRect(
                 passScrimSheet, "Card", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(380f, 220f));
-            HudBuilder.AddSlicedImage(card, HudDesignSystem.PanelSprite, Color.white);
+                Vector2.zero, new Vector2(340f, 160f));
+            // Non-raycasting so taps on the window still hit the curtain Button.
+            HudBuilder.AddSlicedImage(card, HudDesignSystem.PanelSprite, Color.white, raycast: false);
 
             var textRt = HudBuilder.CreateRect(card, "Text", Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            textRt.offsetMin = new Vector2(20f, 64f);
+            textRt.offsetMin = new Vector2(20f, 16f);
             textRt.offsetMax = new Vector2(-20f, -16f);
             passScrimText = HudBuilder.CreateText(
-                textRt, "Pass the device", 20f, FontStyles.Bold, HudDesignSystem.TextPrimary, TextAlignmentOptions.Center);
-            RegisterScalableText(passScrimText, 20f);
-
-            var readyButton = HudBuilder.CreateDockButton(card, "I'm ready", true, HidePassScrim);
-            var readyRt = readyButton.GetComponent<RectTransform>();
-            readyRt.anchorMin = new Vector2(0.5f, 0f);
-            readyRt.anchorMax = new Vector2(0.5f, 0f);
-            readyRt.pivot = new Vector2(0.5f, 0f);
-            readyRt.anchoredPosition = new Vector2(0f, 16f);
-            readyRt.sizeDelta = new Vector2(180f, HudDesignSystem.TouchMin);
+                textRt, "Opponent's turn", 22f, FontStyles.Bold, HudDesignSystem.TextPrimary, TextAlignmentOptions.Center);
+            passScrimText.raycastTarget = false;
+            RegisterScalableText(passScrimText, 22f);
 
             passScrimSheet.gameObject.SetActive(false);
         }
@@ -957,7 +955,7 @@ namespace PaiSho.Game
 
             passScrimSeat = upcomingPlayer;
             string who = upcomingPlayer == Player.Host ? "Host" : "Opponent";
-            passScrimText.text = $"Pass the device\n\n{who}'s turn";
+            passScrimText.text = $"{who}'s turn\n\nTap anywhere to continue";
             passScrimSheet.gameObject.SetActive(true);
             IsPassScrimShowing = true;
         }
@@ -970,7 +968,7 @@ namespace PaiSho.Game
             passScrimSheet.gameObject.SetActive(false);
             IsPassScrimShowing = false;
 
-            // After "I'm ready", yaw to the seat captured when the scrim opened
+            // After dismiss, yaw to the seat captured when the curtain opened
             // (Host 0° / Opponent 180°) — snap so Reduce Motion and cinematics cannot skip it.
             BoardCameraController.Active?.FacePlayerSeat(passScrimSeat, animate: false);
         }
