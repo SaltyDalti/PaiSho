@@ -5,17 +5,75 @@ namespace PaiSho.Rules.Tests
 {
     public class GardenRulesTests
     {
+        // Full mid-axis Mixed border set (live mid=180). Dual-legal for light and dark flowers.
         [Theory]
         [InlineData(47)]
         [InlineData(66)]
-        [InlineData(180 - 7)] // 173 mid-row mixed
+        [InlineData(85)]
+        [InlineData(104)]
+        [InlineData(123)]
+        [InlineData(142)]
+        [InlineData(161)]
+        [InlineData(173)]
+        [InlineData(174)]
+        [InlineData(175)]
+        [InlineData(176)]
+        [InlineData(177)]
+        [InlineData(178)]
+        [InlineData(179)]
+        [InlineData(181)]
+        [InlineData(182)]
+        [InlineData(183)]
+        [InlineData(184)]
+        [InlineData(185)]
+        [InlineData(186)]
+        [InlineData(187)]
         [InlineData(199)]
+        [InlineData(218)]
+        [InlineData(237)]
+        [InlineData(256)]
+        [InlineData(275)]
+        [InlineData(294)]
         [InlineData(313)]
         public void MixedBorders_AreDualLegal(int coordinate)
         {
             Assert.Equal(GardenZone.Mixed, GardenRules.Classify(coordinate));
             Assert.True(GardenRules.AllowsFlowerColor(whiteFlower: true, coordinate));
             Assert.True(GardenRules.AllowsFlowerColor(whiteFlower: false, coordinate));
+        }
+
+        [Theory]
+        [InlineData(0, -7)]
+        [InlineData(0, -3)]
+        [InlineData(-1, 0)]
+        [InlineData(3, 0)]
+        [InlineData(7, 0)]
+        [InlineData(0, 5)]
+        [InlineData(0, 7)]
+        public void MixedBorders_DomainStride20_AreDualLegal(int x, int z)
+        {
+            Assert.Equal(GardenZone.Mixed, GardenRules.ClassifyAt(x, z));
+            int domain = BoardCoords.ToCoordinate(x, z);
+            Assert.Equal(GardenZone.Mixed, GardenRules.ClassifyDomain(domain));
+            Assert.True(GardenRules.AllowsFlowerColorAt(whiteFlower: true, x, z));
+            Assert.True(GardenRules.AllowsFlowerColorAt(whiteFlower: false, x, z));
+            Assert.True(GardenRules.AllowsFlowerColorDomain(whiteFlower: true, domain));
+            Assert.True(GardenRules.AllowsFlowerColorDomain(whiteFlower: false, domain));
+        }
+
+        [Fact]
+        public void MixedBorderCount_IsTwentyEight()
+        {
+            GardenRules.GetDefaultGardens(out int[] light, out int[] dark);
+            var lightSet = new System.Collections.Generic.HashSet<int>(light);
+            lightSet.IntersectWith(dark);
+            Assert.Equal(28, lightSet.Count);
+            foreach (int coordinate in lightSet)
+            {
+                Assert.Equal(GardenZone.Mixed, GardenRules.Classify(coordinate));
+                Assert.True(GardenRules.AllowsFlowerColor(true, coordinate));
+                Assert.True(GardenRules.AllowsFlowerColor(false, coordinate));
+            }
         }
 
         [Theory]
