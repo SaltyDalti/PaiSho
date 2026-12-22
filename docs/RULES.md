@@ -31,6 +31,7 @@ Two players cultivate a garden on a circular Pai Sho board. You place and move t
 - Circular Pai Sho board with a diamond of legal intersections (implemented as a 19×19 point grid with illegal corners cut away).
 - **Ports (gates):** Home, Foreign, East, West, and **Mid** (center).
 - **Board gardens:** light, dark, and neutral paths (RULES text may still say White/Red Gardens for those regions).
+- **Mixed borders:** mid-axis garden dividers, plus any light or dark garden point that orthogonally touches a neutral path. Mixed accepts both flower colors.
 - Tiles sit on **intersections**, not in square cells.
 
 **Orientation**
@@ -84,6 +85,7 @@ After spring, each player holds a **hand of 7**. Remaining tiles stay in reserve
    - Not on a port
    - White flowers may not finish in red-only gardens
    - Red flowers may not finish in white-only gardens
+   - Mixed borders (including garden–neutral contact points) accept both colors
 4. After **6** spring placements total (typically 3 each), spring ends.
 5. Deal **7-tile hands**. Hold tiles remain locked until hold release.
 

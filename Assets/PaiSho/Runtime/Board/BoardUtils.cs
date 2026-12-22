@@ -184,8 +184,8 @@ namespace PaiSho.Board
                 return GardenType.Port;
 
             // Runtime paint can diverge from Domain defaults; classify from active sets only.
-            // Do not promote light-only / dark-only outer-diagonal cells to Neutral (dual-legal):
-            // only true Mixed (in both sets) accepts both flower colors.
+            // Default gardens promote light/dark cells that orthogonally touch Neutral to Mixed
+            // (both sets). Only true Mixed accepts both flower colors.
             bool light = IsInLightGarden(coordinate);
             bool dark = IsInDarkGarden(coordinate);
             if (light && dark)

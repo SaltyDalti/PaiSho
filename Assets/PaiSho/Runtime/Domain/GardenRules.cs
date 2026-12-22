@@ -4,7 +4,7 @@ namespace PaiSho.Domain
 {
     /// <summary>
     /// Live-board garden membership (BoardUtils / mid=180 encoding), not BoardCoords stride-20.
-    /// Mixed = in both light and dark sets. Adjacent non-mixed cells stay exclusive.
+    /// Mixed = in both light and dark sets (mid-axis borders plus garden–neutral contact cells).
     /// </summary>
     public enum GardenZone
     {
@@ -34,7 +34,8 @@ namespace PaiSho.Domain
         };
 
         /// <summary>
-        /// White Gardens (IPSA): SW + NE light-only interiors plus mid-axis mixed borders.
+        /// White Gardens (IPSA): SW + NE light interiors plus mixed borders.
+        /// Outer cells that orthogonally touch Neutral are promoted to Mixed at startup.
         /// </summary>
         private static readonly HashSet<int> LightGarden = new()
         {
@@ -50,7 +51,8 @@ namespace PaiSho.Domain
         };
 
         /// <summary>
-        /// Red Gardens (IPSA): SE + NW dark-only interiors plus the same mid-axis mixed borders.
+        /// Red Gardens (IPSA): SE + NW dark interiors plus the same mixed borders.
+        /// Outer cells that orthogonally touch Neutral are promoted to Mixed at startup.
         /// </summary>
         private static readonly HashSet<int> DarkGarden = new()
         {
@@ -64,6 +66,75 @@ namespace PaiSho.Domain
             47, 66, 85, 104, 123, 142, 161, 173, 174, 175, 176, 177, 178, 179,
             181, 182, 183, 184, 185, 186, 187, 199, 218, 237, 256, 275, 294, 313
         };
+
+        static GardenRules()
+        {
+            PromoteGardenNeutralContacts();
+        }
+
+        /// <summary>
+        /// Dalton / HJ-154: a light or dark garden cell that orthogonally touches Neutral
+        /// is a Mixed border (both flower colors). Applied on all four wedges.
+        /// Garden (x, z); live mid=180 indices.
+        /// </summary>
+        private static void PromoteGardenNeutralContacts()
+        {
+            var promote = new System.Collections.Generic.List<int>();
+            foreach (int live in UnionExclusiveGardens())
+            {
+                if (TouchesNeutralOrthogonal(live))
+                    promote.Add(live);
+            }
+
+            foreach (int live in promote)
+            {
+                LightGarden.Add(live);
+                DarkGarden.Add(live);
+            }
+        }
+
+        private static System.Collections.Generic.IEnumerable<int> UnionExclusiveGardens()
+        {
+            var seen = new HashSet<int>();
+            foreach (int live in LightGarden)
+            {
+                if (DarkGarden.Contains(live))
+                    continue;
+                if (seen.Add(live))
+                    yield return live;
+            }
+
+            foreach (int live in DarkGarden)
+            {
+                if (LightGarden.Contains(live))
+                    continue;
+                if (seen.Add(live))
+                    yield return live;
+            }
+        }
+
+        private static bool TouchesNeutralOrthogonal(int live)
+        {
+            GridPos g = BoardCoords.FromLiveIndex(live);
+            int[] dx = { -1, 1, 0, 0 };
+            int[] dz = { 0, 0, -1, 1 };
+            for (int i = 0; i < 4; i++)
+            {
+                int nx = g.X + dx[i];
+                int nz = g.Z + dz[i];
+                int domain = BoardCoords.ToCoordinate(nx, nz);
+                if (!BoardCoords.IsValidPointCoordinate(domain))
+                    continue;
+
+                int neighbor = BoardCoords.ToLiveIndex(nx, nz);
+                if (IsPort(neighbor))
+                    continue;
+                if (!LightGarden.Contains(neighbor) && !DarkGarden.Contains(neighbor))
+                    return true;
+            }
+
+            return false;
+        }
 
         public static bool IsPort(int coordinate) => Ports.Contains(coordinate);
 
@@ -94,8 +165,21 @@ namespace PaiSho.Domain
         public static bool IsMixed(int coordinate) => Classify(coordinate) == GardenZone.Mixed;
 
         /// <summary>
+        /// Classify by garden (x, z). Preferred Domain SoT entry — no live/Domain int ambiguity.
+        /// </summary>
+        public static GardenZone ClassifyAt(int x, int z) =>
+            Classify(BoardCoords.ToLiveIndex(x, z));
+
+        /// <summary>
+        /// Domain stride-20 coordinate → garden zone via <see cref="BoardCoords.DomainToLiveIndex"/>.
+        /// </summary>
+        public static GardenZone ClassifyDomain(int domainCoordinate) =>
+            Classify(BoardCoords.DomainToLiveIndex(domainCoordinate));
+
+        /// <summary>
         /// Basic Pai Sho: white flowers forbidden on red-only; red flowers forbidden on white-only.
         /// Mixed and Neutral allow both. Ports allow neither for garden plant checks.
+        /// <paramref name="coordinate"/> is a live mid=180 index (BoardUtils / GardenRules sets).
         /// </summary>
         public static bool AllowsFlowerColor(bool whiteFlower, int coordinate)
         {
@@ -107,6 +191,14 @@ namespace PaiSho.Domain
                 return zone != GardenZone.Dark;
             return zone != GardenZone.Light;
         }
+
+        /// <summary>Flower-color eligibility at garden (x, z). Mixed borders accept both colors.</summary>
+        public static bool AllowsFlowerColorAt(bool whiteFlower, int x, int z) =>
+            AllowsFlowerColor(whiteFlower, BoardCoords.ToLiveIndex(x, z));
+
+        /// <summary>Flower-color eligibility for a Domain stride-20 point.</summary>
+        public static bool AllowsFlowerColorDomain(bool whiteFlower, int domainCoordinate) =>
+            AllowsFlowerColor(whiteFlower, BoardCoords.DomainToLiveIndex(domainCoordinate));
 
         public static void GetDefaultGardens(out int[] light, out int[] dark)
         {

@@ -55,7 +55,14 @@ namespace PaiSho.Game
             // Domain SoT: any basic flower, own side, GardenRules color (live mid=180).
             Seat seat = player == Player.Host ? Seat.Host : Seat.Opponent;
             PlacementResult result = PlacementRules.Evaluate(
-                new PlacementIntent(MatchPhase.Spring, seat, type, coordinate, hasReserveAvailable: true),
+                new PlacementIntent(
+                    MatchPhase.Spring,
+                    seat,
+                    type,
+                    coordinate,
+                    hasReserveAvailable: true,
+                    specialTilesUnlocked: false,
+                    BoardEncoding.Live),
                 c => BoardManager.Instance != null && BoardManager.Instance.GetPieceAt(c) != null);
             return result.IsAllowed;
         }
@@ -71,7 +78,8 @@ namespace PaiSho.Game
                     type,
                     coordinate,
                     hasReserveAvailable: true,
-                    specialTilesUnlocked: unlocked),
+                    specialTilesUnlocked: unlocked,
+                    BoardEncoding.Live),
                 c => BoardManager.Instance != null && BoardManager.Instance.GetPieceAt(c) != null);
             return result.IsAllowed;
         }
@@ -79,13 +87,13 @@ namespace PaiSho.Game
         public bool IsOnOwnSide(int coordinate, Player player)
         {
             Seat seat = player == Player.Host ? Seat.Host : Seat.Opponent;
-            return PlacementRules.IsOnOwnSide(coordinate, seat);
+            return PlacementRules.IsOnOwnSide(coordinate, seat, BoardEncoding.Live);
         }
 
         public bool IsOnOpponentSide(int coordinate, Player player)
         {
             Seat seat = player == Player.Host ? Seat.Host : Seat.Opponent;
-            return PlacementRules.IsOnOpponentSide(coordinate, seat);
+            return PlacementRules.IsOnOpponentSide(coordinate, seat, BoardEncoding.Live);
         }
 
         public bool CanMoveTo(Piece piece, int coordinate)
@@ -251,7 +259,14 @@ namespace PaiSho.Game
         {
             Seat seat = player == Player.Host ? Seat.Host : Seat.Opponent;
             PlacementResult result = PlacementRules.Evaluate(
-                new PlacementIntent(MatchPhase.Spring, seat, type, coordinate, hasReserveAvailable: true),
+                new PlacementIntent(
+                    MatchPhase.Spring,
+                    seat,
+                    type,
+                    coordinate,
+                    hasReserveAvailable: true,
+                    specialTilesUnlocked: false,
+                    BoardEncoding.Live),
                 c => BoardManager.Instance != null && BoardManager.Instance.GetPieceAt(c) != null);
 
             return result.Reason switch
@@ -283,7 +298,8 @@ namespace PaiSho.Game
                     type,
                     coordinate,
                     hasReserveAvailable: true,
-                    specialTilesUnlocked: unlocked),
+                    specialTilesUnlocked: unlocked,
+                    BoardEncoding.Live),
                 c => BoardManager.Instance != null && BoardManager.Instance.GetPieceAt(c) != null);
 
             return result.Reason switch
