@@ -63,16 +63,25 @@ namespace PaiSho.Rules.Tests
         [Fact]
         public void Spring_AllowsHostLilyOnLiveLightGarden()
         {
-            const int coord = 46;
+            const int coord = 65; // interior SW light (−1,−6)
             Assert.Equal(GardenZone.Light, GardenRules.Classify(coord));
             var result = EvalLive(MatchPhase.Spring, Seat.Host, PieceType.Lily, coord, hasReserve: false);
             Assert.True(result.IsAllowed);
         }
 
         [Fact]
+        public void Spring_AllowsBothColorsOnLiveGardenNeutralContact()
+        {
+            const int coord = 46; // (−1,−7) SW light wedge touching Neutral
+            Assert.Equal(GardenZone.Mixed, GardenRules.Classify(coord));
+            Assert.True(EvalLive(MatchPhase.Spring, Seat.Host, PieceType.Lily, coord, true).IsAllowed);
+            Assert.True(EvalLive(MatchPhase.Spring, Seat.Host, PieceType.Rose, coord, true).IsAllowed);
+        }
+
+        [Fact]
         public void Spring_RejectsHostLilyOnLiveRedOnlyGarden()
         {
-            const int coord = 48;
+            const int coord = 67; // interior SE dark (1,−6); 48 is now Mixed contact
             Assert.Equal(GardenZone.Dark, GardenRules.Classify(coord));
             Assert.True(PlacementRules.IsOnOwnSide(coord, Seat.Host, BoardEncoding.Live));
             var result = EvalLive(MatchPhase.Spring, Seat.Host, PieceType.Lily, coord, hasReserve: true);
@@ -208,7 +217,7 @@ namespace PaiSho.Rules.Tests
                 PlacementDenyReason.WrongAccentSite,
                 EvalLive(MatchPhase.Play, Seat.Host, PieceType.Boat, GardenRules.MiddleGate, true).Reason);
 
-            // Live SW light-only.
+            // Live SW mixed contact (still a colored garden).
             Assert.True(EvalLive(MatchPhase.Play, Seat.Host, PieceType.Boat, 46, true).IsAllowed);
             // Domain Mixed border is colored (not port).
             Assert.True(Eval(
@@ -219,6 +228,7 @@ namespace PaiSho.Rules.Tests
         public void Play_Wheel_NeutralOnly()
         {
             Assert.False(EvalLive(MatchPhase.Play, Seat.Host, PieceType.Wheel, 46, true).IsAllowed);
+            Assert.False(EvalLive(MatchPhase.Play, Seat.Host, PieceType.Wheel, 65, true).IsAllowed);
             // Domain Neutral Host-side point (not Mixed / Light / Dark).
             int neutral = BoardCoords.ToCoordinate(-3, -9);
             Assert.Equal(GardenZone.Neutral, GardenRules.ClassifyDomain(neutral));
